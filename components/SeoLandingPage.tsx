@@ -258,11 +258,11 @@ export default async function SeoLandingPage({ landing }: { landing: SeoLanding 
       <div className="seo-shell seo-content-grid">
         <article className="seo-article">
           {[...landing.sections, ...supplementalSections].map((section, index) => (
-            <section className={sectionClass(index)} key={`${section.title}-${index}`} id={isTrichologist && section.title === "Вартість консультації трихолога у Львові" ? "trichology-prices" : undefined}>
+            <section className={sectionClass(index)} key={`${section.title}-${index}`} id={isTrichologist && section.title === "Ціни на консультацію трихолога у Львові" ? "trichology-prices" : undefined}>
               <div className="seo-section-kicker"><span>{String(index + 1).padStart(2, "0")}</span><i /></div>
               <div>
                 <h2>{section.title}</h2>
-                {isTrichologist && section.title === "Вартість консультації трихолога у Львові" ? (
+                {isTrichologist && section.title === "Ціни на консультацію трихолога у Львові" ? (
                   <div className="seo-price-list" aria-label="Актуальні ціни з прайсу RESET Clinic">
                     {priceRows.map((row) => (
                       <div className="seo-price-row" key={row.service}>

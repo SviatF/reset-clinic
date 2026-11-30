@@ -17,6 +17,29 @@ type ConversionState = {
   midMount?: HTMLElement;
 };
 
+const TRICHOLOGY_CTA: Record<string, { title: string; text: string; label: string }> = {
+  "/dermatology/trichologist-lviv/": {
+    title: "Записатися до трихолога у Львові",
+    text: "Запишіться на консультацію до Мількович Христини в RESET Clinic, щоб оцінити стан волосся та шкіри голови й визначити подальші кроки. Львів, вул. Кульпарківська, 93/2.",
+    label: "Записатися до трихолога",
+  },
+  "/dermatology/trichoscopy/": {
+    title: "Трихоскопія у Львові — діагностика волосся та шкіри голови",
+    text: "Запишіться на консультацію трихолога з трихоскопією до Мількович Христини в RESET Clinic. Дослідження допомагає оцінити стан волосся та шкіри голови й отримати додаткову інформацію для визначення причин випадіння.",
+    label: "Записатися на трихоскопію",
+  },
+  "/dermatology/hair-loss-treatment/": {
+    title: "Лікування випадіння волосся у Львові",
+    text: "Помітили посилене випадіння волосся або зменшення його густоти? Запишіться на консультацію до Мількович Христини в RESET Clinic. Лікар проведе огляд, визначить необхідність додаткової діагностики та підбере індивідуальну тактику лікування.",
+    label: "Записатися на консультацію",
+  },
+  "/skin-problems/hair-loss/": {
+    title: "Випадає волосся? Зверніться до трихолога",
+    text: "Тривале випадіння волосся потребує професійної оцінки. Консультація трихолога в RESET Clinic у Львові допоможе визначити можливі причини проблеми та необхідність подальших обстежень.",
+    label: "Записатися до трихолога",
+  },
+};
+
 const INITIAL_STATE: ConversionState = {
   active: false,
   bookingHref: "/booking/",
@@ -152,6 +175,8 @@ export default function SeoConversionLayer() {
   const doctorDisplayName = state.doctorName === "Мількович Христина" ? "Мількович Христини" : state.doctorName;
   const doctorLabel = doctorDisplayName ? `до ${doctorDisplayName}` : "на консультацію";
 
+  const approvedCopy = TRICHOLOGY_CTA[pathname.endsWith("/") ? pathname : `${pathname}/`];
+
   const midContent = state.midMount ? createPortal(
     <>
       {state.supportingImage ? (
@@ -199,16 +224,16 @@ export default function SeoConversionLayer() {
         ) : null}
         <div className="seo-cro-mid-copy">
           <span>Наступний крок · RESET Clinic</span>
-          <h3>Не підбирайте рішення навмання — запишіться {doctorLabel}</h3>
+          <h3>{approvedCopy?.title ?? `Не підбирайте рішення навмання — запишіться ${doctorLabel}`}</h3>
           <p>
-            {state.topic
+            {approvedCopy?.text ?? (state.topic
               ? `На консультації розберемо ваш запит «${state.topic}», визначимо доцільний маршрут і пояснимо, з чого варто почати саме у вашій ситуації.`
-              : "На консультації лікар оцінить ваш запит, визначить доцільний маршрут і пояснить наступні кроки."}
+              : "На консультації лікар оцінить ваш запит, визначить доцільний маршрут і пояснить наступні кроки.")}
           </p>
         </div>
         <div className="seo-cro-mid-actions">
           <a className="seo-cro-primary" data-seo-cro="mid_content" href={state.bookingHref}>
-            {state.doctorName ? "Обрати час до лікаря" : "Обрати час"}
+            {approvedCopy?.label ?? (state.doctorName ? "Обрати час до лікаря" : "Обрати час")}
           </a>
           <a className="seo-cro-secondary" data-seo-cro="mid_phone" href="tel:+380932828888">Подзвонити</a>
         </div>
