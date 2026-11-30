@@ -149,7 +149,8 @@ export default function SeoConversionLayer() {
 
   if (!state.active) return null;
 
-  const doctorLabel = state.doctorName ? `до ${state.doctorName}` : "на консультацію";
+  const doctorDisplayName = state.doctorName === "Мількович Христина" ? "Мількович Христини" : state.doctorName;
+  const doctorLabel = doctorDisplayName ? `до ${doctorDisplayName}` : "на консультацію";
 
   const midContent = state.midMount ? createPortal(
     <>
