@@ -170,6 +170,9 @@ export default async function SeoLandingPage({ landing }: { landing: SeoLanding 
   const reviewer = reviewerForLanding(landing);
   const priceHref = priceHrefForLanding(landing);
   const priceRows = getPublishedPricesForLanding(landing.path, 5);
+  const isTrichologist = landing.path === "/dermatology/trichologist-lviv/";
+  const trichologyPrice = isTrichologist ? priceRows.find((row) => row.service === "Консультація трихолога з трихоскопією") : undefined;
+  const trichologyReferral = ["/dermatology/trichoscopy/", "/dermatology/hair-loss-treatment/", "/skin-problems/hair-loss/"].includes(landing.path);
   const displayH1 = displayH1ForLanding(landing);
   const supplementalSections = supplementalLandingSections(landing);
   const blogCategory = blogCategoryForLanding(landing.path);
@@ -202,9 +205,10 @@ export default async function SeoLandingPage({ landing }: { landing: SeoLanding 
               <p className="seo-eyebrow">{landing.eyebrow}</p>
               <h1>{displayH1}</h1>
               <p className="seo-lead">{landing.intro}</p>
+              {trichologyPrice ? <p><strong>Консультація з трихоскопією — {trichologyPrice.price}</strong></p> : null}
               <div className="seo-hero-actions">
                 <Link className="seo-button seo-button-dark" href={conversionBookingHref}>Записатися на прийом</Link>
-                <Link className="seo-button" href={priceHref}>Переглянути ціни</Link>
+                <Link className="seo-button" href={isTrichologist ? "#trichology-prices" : priceHref}>Переглянути ціни</Link>
               </div>
               <p className="seo-medical-note">Інформація на сторінці не замінює консультацію лікаря. Тактика визначається індивідуально.</p>
               <div className="seo-hero-signature" aria-hidden="true">{familySignature(landing)}</div>
@@ -254,12 +258,26 @@ export default async function SeoLandingPage({ landing }: { landing: SeoLanding 
       <div className="seo-shell seo-content-grid">
         <article className="seo-article">
           {[...landing.sections, ...supplementalSections].map((section, index) => (
-            <section className={sectionClass(index)} key={`${section.title}-${index}`}>
+            <section className={sectionClass(index)} key={`${section.title}-${index}`} id={isTrichologist && section.title === "Вартість консультації трихолога у Львові" ? "trichology-prices" : undefined}>
               <div className="seo-section-kicker"><span>{String(index + 1).padStart(2, "0")}</span><i /></div>
               <div>
                 <h2>{section.title}</h2>
+                {isTrichologist && section.title === "Вартість консультації трихолога у Львові" ? (
+                  <div className="seo-price-list" aria-label="Актуальні ціни з прайсу RESET Clinic">
+                    {priceRows.map((row) => (
+                      <div className="seo-price-row" key={row.service}>
+                        <span className="seo-price-copy"><span className="seo-price-service">{row.service}</span></span>
+                        <strong className="seo-price-value">{row.price}</strong>
+                      </div>
+                    ))}
+                    <p><Link className="seo-inline-link" href={priceHref}>Переглянути повний прайс</Link></p>
+                    <p><Link className="seo-button seo-button-dark" href={conversionBookingHref}>Записатися на консультацію</Link></p>
+                  </div>
+                ) : null}
                 {section.text?.map((paragraph, pIndex) => <p key={pIndex}>{paragraph}</p>)}
                 {section.bullets?.length ? <ul>{section.bullets.map((item) => <li key={item}>{item}</li>)}</ul> : null}
+                {isTrichologist && section.title === "Трихоскопія у Львові" ? <p><Link className="seo-inline-link" href="/dermatology/trichoscopy/">Детальніше про трихоскопію</Link></p> : null}
+                {trichologyReferral && index === 0 ? <p><Link className="seo-inline-link" href="/dermatology/trichologist-lviv/">Консультація трихолога у Львові</Link></p> : null}
               </div>
             </section>
           ))}
@@ -289,7 +307,7 @@ export default async function SeoLandingPage({ landing }: { landing: SeoLanding 
           ) : null}
           <section className="seo-related-card">
             <p>Вартість</p>
-            {priceRows.length ? (
+            {!isTrichologist && priceRows.length ? (
               <div className="seo-price-list" aria-label="Актуальні ціни з прайсу RESET Clinic">
                 {priceRows.map((row, index) => (
                   <div className="seo-price-row" key={`${row.section}-${row.service}-${row.price}-${index}`}>
@@ -302,7 +320,7 @@ export default async function SeoLandingPage({ landing }: { landing: SeoLanding 
                 ))}
               </div>
             ) : null}
-            <div><Link href={priceHref}>Актуальний прайс RESET Clinic<span>↗</span></Link></div>
+            <div>{isTrichologist ? <Link href="#trichology-prices">Вартість консультації трихолога<span>↗</span></Link> : null}<Link href={priceHref}>Актуальний прайс RESET Clinic<span>↗</span></Link></div>
             <small>Ціни беруться з єдиного опублікованого прайсу RESET Clinic. Остаточна вартість залежить від конкретної послуги, зони, препарату або протоколу.</small>
           </section>
           <section className="seo-related-card seo-contact-card">

@@ -98,6 +98,17 @@ function termsForLanding(path: string): string[] {
 }
 
 export function getPublishedPricesForLanding(path: string, limit = 5): PublishedPriceRow[] {
+  if (path === "/dermatology/trichologist-lviv/") {
+    const names = [
+      "Консультація трихолога з трихоскопією",
+      "Повторна консультація трихолога",
+      "Консультація трихолога по підбору догляду за волоссям",
+    ].map(normalize);
+    return names.flatMap((name) => {
+      const row = PUBLISHED_PRICES.find((item) => normalize(item.service) === name);
+      return row ? [row] : [];
+    }).slice(0, limit);
+  }
   const terms = termsForLanding(path).map(normalize);
   if (!terms.length) return [];
 
