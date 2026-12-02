@@ -101,6 +101,27 @@ function stripRetiredWeightLossContent(html: string, route: string) {
     );
 }
 
+function optimizePriceCopy(html: string, route: string) {
+  if (route !== "/price/") return html;
+  const groups: Record<string, string> = {
+    "Дерматолог": "Консультації лікарів — ціни",
+    "Ботулінотерапія (жінки)": "Ін’єкційна косметологія — ціни",
+    "Aquapure": "Апаратна косметологія — ціни",
+    "Глибоке очищення та чистки шкіри": "Доглядова косметологія — ціни",
+  };
+  return html.replace(/<h2([^>]*)>([\s\S]*?)<\/h2>/gi, (full, attrs: string, inner: string) => {
+    const heading = plainHeadingText(inner);
+    if (heading === "Прайс-лист") return `<h1${attrs}>Ціни на послуги RESET Clinic у Львові</h1><p>Ознайомтеся з актуальною вартістю консультацій лікарів, косметологічних процедур, діагностики та професійного догляду в RESET Clinic.</p>`;
+    if (heading === "Залишити заявку") return `<h2${attrs}>Від чого залежить вартість косметологічних процедур?</h2><p>Вартість визначається відповідно до обраної послуги, препарату, зони проведення та обсягу процедури.</p><p>Індивідуальний план процедур формується після консультації спеціаліста.</p><h2${attrs}>Записатися до косметолога у Львові</h2><p>Для уточнення вартості послуг та запису на консультацію зверніться до адміністратора RESET Clinic.</p><p>Львів, вул. Кульпарківська, 93/2. <a href="tel:+380932828888">+380 93 282 88 88</a>.</p><p><a href="/booking/">Записатися на консультацію</a></p>${full}`;
+    const group = groups[heading];
+    if (group) {
+      const link = heading === "Ботулінотерапія (жінки)" ? "/cosmetology/injection/" : heading === "Aquapure" ? "/cosmetology/hardware/" : heading === "Глибоке очищення та чистки шкіри" ? "/cosmetology/" : null;
+      return `<h2${attrs}>${link ? `<a class="reset-seo-service-link" href="${link}">${group}</a>` : group}</h2><h3${attrs}>${inner}</h3>`;
+    }
+    return full;
+  });
+}
+
 export default function LegacyPage({
   data,
   mobile,
@@ -110,7 +131,7 @@ export default function LegacyPage({
   mobile?: MobilePageData;
   route: string;
 }) {
-  const desktopHtml = linkLegacyMoneyPageServices(
+  const desktopHtml = optimizePriceCopy(linkLegacyMoneyPageServices(
     stripRetiredWeightLossContent(
       stripLegacyAgencyBranding(
         fixHomepageCopy(linkHomepageCategoryHeadings(data.html, route), route),
@@ -118,9 +139,9 @@ export default function LegacyPage({
       route,
     ),
     route,
-  );
+  ), route);
   const mobileHtml = mobile
-    ? linkLegacyMoneyPageServices(
+    ? optimizePriceCopy(linkLegacyMoneyPageServices(
         stripRetiredWeightLossContent(
           stripLegacyAgencyBranding(
             fixHomepageCopy(
@@ -131,7 +152,7 @@ export default function LegacyPage({
           route,
         ),
         route,
-      )
+      ), route)
     : undefined;
 
   return (

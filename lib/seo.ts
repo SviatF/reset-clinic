@@ -37,9 +37,9 @@ export const SEO_BY_ROUTE: Record<SeoRoute, SeoEntry> = {
     breadcrumbName: "Головна",
   },
   "/price/": {
-    title: "Ціни на косметологію у Львові — прайс | RESET Clinic",
+    title: "Косметолог у Львові — ціни на послуги | RESET Clinic",
     description:
-      "Актуальні ціни RESET Clinic у Львові: консультації лікарів, дерматологія, ін’єкційна й апаратна косметологія, доглядові процедури, пілінги та інші послуги.",
+      "Ціни на послуги косметолога у Львові в RESET Clinic. Вартість консультацій, ін’єкційної та апаратної косметології, діагностики й доглядових процедур.",
     index: true,
     follow: true,
     schemaType: "CollectionPage",

@@ -109,6 +109,25 @@ export function getPublishedPricesForLanding(path: string, limit = 5): Published
       return row ? [row] : [];
     }).slice(0, limit);
   }
+  const featured = path === "/cosmetology/" ? [
+    ["Дермато-косметолог", "Консультація дермато-косметолога з апаратною діагностикою шкіри обличчя"],
+    ["Дермато-косметолог", "Повторна консультація дермато-косметолога"],
+    ["Aquapure", "Обличчя"],
+    ["IPL терапія", "Обличчя"],
+    ["Мікроголковий RF", "Обличчя"],
+  ] : path === "/cosmetology/injection/" ? [
+    ["Ботулінотерапія (жінки)", "Міжбрів’я"],
+    ["Ботулінотерапія (жінки)", "Чоло + міжбрів’я"],
+    ["Ботулінотерапія (чоловіки)", "Міжбрів’я"],
+    ["Біоревіталізація, біорепарація", "Jalupro Classic"],
+    ["Контурна пластика губ", "Juvederm / Restylane / Teosyal / Plural (0,5 мл)"],
+  ] : null;
+  if (featured) {
+    return featured.flatMap(([section, service]) => {
+      const row = PUBLISHED_PRICES.find((item) => normalize(item.section) === normalize(section) && normalize(item.service) === normalize(service));
+      return row ? [row] : [];
+    }).slice(0, limit);
+  }
   const terms = termsForLanding(path).map(normalize);
   if (!terms.length) return [];
 

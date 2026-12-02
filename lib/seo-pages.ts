@@ -6,7 +6,7 @@ export type SeoIntent = "commercial" | "informational" | "mixed";
 
 type Crumb = { name: string; href: string };
 type LinkItem = { label: string; href: string };
-type Section = { title: string; text?: string[]; bullets?: string[] };
+type Section = { title: string; text?: string[]; bullets?: string[]; subsections?: { title: string; text: string }[] };
 type Faq = { question: string; answer: string };
 
 export type SeoLanding = {
@@ -221,8 +221,8 @@ export const SEO_LANDINGS: SeoLanding[] = [
     path: "/cosmetology/",
     type: "category",
     intent: "mixed",
-    title: "Косметологія у Львові — ін’єкційна та апаратна | RESET Clinic",
-    description: "Косметологія у Львові в RESET Clinic: ін’єкційні та апаратні методики, діагностика шкіри, персональний підбір процедур і лікарський підхід.",
+    title: "Косметологія у Львові — послуги та консультація | RESET Clinic",
+    description: "Косметологія у Львові в RESET Clinic. Консультація косметолога, апаратна діагностика шкіри, ін’єкційні та апаратні процедури. Ціни та онлайн-запис.",
     h1: "Косметологія у Львові",
     eyebrow: "Косметологія",
     intro: "Косметологічний напрям RESET Clinic побудований не навколо списку процедур, а навколо задачі пацієнта, стану шкіри та показань. Основні кластери — ін’єкційна й апаратна косметологія.",
@@ -248,8 +248,8 @@ export const SEO_LANDINGS: SeoLanding[] = [
     path: "/cosmetology/injection/",
     type: "category",
     intent: "commercial",
-    title: "Ін’єкційна косметологія у Львові | RESET Clinic",
-    description: "Ін’єкційна косметологія у Львові: ботулінотерапія, контурна пластика, біоревіталізація, полінуклеотиди та інші методики в RESET Clinic.",
+    title: "Ін’єкційна косметологія у Львові — процедури та ціни | RESET Clinic",
+    description: "Ін’єкційна косметологія у Львові: ботулінотерапія, контурна пластика губ та обличчя, біоревіталізація. Вартість процедур і запис у RESET Clinic.",
     h1: "Ін’єкційна косметологія у Львові",
     eyebrow: "Косметологія · ін’єкційні методики",
     intro: "Ін’єкційні методики відрізняються механізмом дії та задачею. На цій hub-сторінці зібрані основні напрямки, а кожна процедура має окремий commercial intent і власну SEO-сторінку.",
