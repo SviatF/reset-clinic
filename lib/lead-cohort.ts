@@ -66,6 +66,8 @@ export function revenueForLead(
       continue;
     }
     const paymentMonth = kyivMonth(payment.paidAt);
+    // Never assign transactions preceding submission to a later lead.
+    if (paymentMonth < leadMonth || new Date(payment.paidAt).getTime() < new Date(leadCreatedAt).getTime()) continue;
     paymentsByMonth[paymentMonth] = (paymentsByMonth[paymentMonth] ?? 0) + payment.amountKopiykas;
     if (paymentMonth === leadMonth) {
       cohortKopiykas += payment.amountKopiykas;
