@@ -1,5 +1,17 @@
 # RESET CLINIC — lead cohort revenue analytics
 
+## Staging D1 verified — 2026-12-03
+- Created empty EU-jurisdiction database `reset-clinic-lead-analytics-staging`
+  (UUID `76f0698d-b117-4e0b-93e5-cf52b4fff679`).
+- Applied `migrations/0001_lead_analytics.sql` successfully in Cloudflare D1.
+- Verified seven application tables and supporting indexes.
+- Inserted and queried **synthetic only** December cohort payments:
+  December paid 1,800 UAH, January paid 2,500 UAH => cohort 1,800 UAH,
+  lifetime 4,300 UAH.
+- Removed test rows; database now contains 0 leads, 0 payments, 0 outbox events.
+- This D1 is **not bound to production Worker**, contains no clinical records,
+  and is not the production source of truth.
+
 **Status:** Phase 1 foundation. No CRM revenue feed, GA4 `purchase` dispatch,
 production D1 migration or backfill is enabled by this PR. All original
 lead, appointment, CRM webhook, Telegram and GTM behavior is preserved.
