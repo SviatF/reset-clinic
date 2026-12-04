@@ -29,5 +29,7 @@ jobs:
         run: npx tsc --noEmit
       - name: Polish SEO regression audit
         run: node scripts/check-pl-promo-seo.mjs
+      - name: Verify lead revenue cohort rules
+        run: npm run test:cohort
       - name: Production build
         run: npm run build
