@@ -1,4 +1,6 @@
 import LegacyBookingEnhancer from "./LegacyBookingEnhancer";
+import GiftCardCarousel from "./GiftCardCarousel";
+import { insertGiftCardCarousel } from "../lib/gift-card-carousel";
 import LegacyEnhancer from "./LegacyEnhancer";
 import LegacyRouteFixes from "./LegacyRouteFixes";
 import { linkLegacyMoneyPageServices } from "../lib/legacy-internal-links";
@@ -225,13 +227,13 @@ export default function LegacyPage({
 
       <div
         className={`legacy-page legacy-styles-pending legacy-desktop ${data.bodyClass}`}
-        dangerouslySetInnerHTML={{ __html: desktopHtml }}
+        dangerouslySetInnerHTML={{ __html: insertGiftCardCarousel(desktopHtml, route) }}
       />
 
       {mobile && mobileHtml ? (
         <div
           className={`legacy-page legacy-styles-pending legacy-mobile ${mobile.bodyClass}`}
-          dangerouslySetInnerHTML={{ __html: mobileHtml }}
+          dangerouslySetInnerHTML={{ __html: insertGiftCardCarousel(mobileHtml, route) }}
         />
       ) : null}
 
@@ -264,6 +266,7 @@ export default function LegacyPage({
         </nav>
       </div>
 
+      {route === "/" ? <GiftCardCarousel /> : null}
       <LegacyRouteFixes route={route} />
       <LegacyEnhancer bodyClass={data.bodyClass} />
       <LegacyBookingEnhancer bodyClass={data.bodyClass} />

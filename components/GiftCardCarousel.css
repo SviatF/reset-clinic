@@ -1,0 +1,43 @@
+.legacy-page .reset-gift {
+  width: 100%; padding: clamp(48px, 7vw, 104px) clamp(20px, 5vw, 76px);
+  background: #f5f4ed; color: #29201b; font-family: Manrope, sans-serif;
+}
+.legacy-page .reset-gift-inner {
+  width: 100%; max-width: 1240px; margin: 0 auto; display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.5fr); align-items: center; gap: clamp(24px, 5vw, 72px);
+}
+.legacy-page .reset-gift-copy { min-width: 0; }
+.legacy-page .reset-gift-copy .reset-gift-eyebrow { font: 500 11px/1.5 Manrope, sans-serif; letter-spacing: .14em; margin: 0 0 20px; }
+.legacy-page .reset-gift-copy h2 { color: inherit; font: 500 clamp(38px, 5vw, 66px)/.98 "Cormorant Garamond", Georgia, serif; margin: 0 0 22px; }
+.legacy-page .reset-gift-copy p { color: inherit; font: 400 15px/1.65 Manrope, sans-serif; margin: 0 0 26px; max-width: 32ch; }
+.legacy-page .reset-gift-copy .reset-gift-cta {
+  display: inline-flex; align-items: center; gap: 22px; padding: 14px 20px; border: 1px solid #29201b;
+  border-radius: 999px; color: #29201b; font: 500 13px/1.4 Manrope, sans-serif; text-decoration: none;
+}
+.legacy-page .reset-gift-copy .reset-gift-cta:hover { background: #29201b; color: #f5f4ed; }
+.legacy-page .reset-gift-gallery { min-width: 0; }
+.legacy-page .reset-gift-track {
+  display: flex; position: relative; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain; scrollbar-width: none; padding: 0; margin: 0; width: 100%;
+}
+.legacy-page .reset-gift-track::-webkit-scrollbar { display: none; }
+.legacy-page .reset-gift-slide {
+  flex: 0 0 calc((100% - 14px) / 2); min-width: 0; aspect-ratio: 2 / 3;
+  scroll-snap-align: start; overflow: hidden; border-radius: 10px; background: #e6dfd3;
+}
+.legacy-page .reset-gift-slide img { display: block; width: 100%; height: 100%; max-width: none; object-fit: contain; }
+.legacy-page .reset-gift-nav { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; font: 500 12px/1.4 Manrope, sans-serif; }
+.legacy-page .reset-gift-arrows { display: flex; gap: 8px; }
+.legacy-page .reset-gift-arrows button {
+  display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid #29201b;
+  border-radius: 50%; background: transparent; color: #29201b; font: 400 22px/1 sans-serif; cursor: pointer;
+}
+.legacy-page .reset-gift-arrows button:hover:not(:disabled) { background: #29201b; color: #f5f4ed; }
+.legacy-page .reset-gift-arrows button:disabled { opacity: .35; cursor: default; }
+.legacy-page .reset-gift :focus-visible { outline: 2px solid #29201b; outline-offset: 3px; }
+@media (max-width: 767px) {
+  .legacy-page .reset-gift-inner { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .legacy-page .reset-gift-copy h2 { font-size: clamp(38px, 10vw, 54px); }
+  .legacy-page .reset-gift-slide { flex-basis: 100%; }
+  .legacy-page .reset-gift-gallery { width: 100%; max-width: 440px; margin: 0 auto; }
+}
