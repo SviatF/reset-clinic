@@ -16,6 +16,11 @@ export type Lead = {
   form_id: string | null;
   page_url: string | null;
   page_path: string | null;
+  /** First path visited in the acquisition session; differs from form page. */
+  entry_page?: string | null;
+  /** GA4 identifiers are optional (e.g. visitor declines analytics cookies). */
+  ga_client_id?: string | null;
+  ga_session_id?: string | null;
   referrer: string | null;
   utm_source: string | null;
   utm_medium: string | null;

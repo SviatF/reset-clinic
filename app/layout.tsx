@@ -14,6 +14,7 @@ import "../components/PromoQuizMobile.css";
 import "../components/BlackFridayShopSticker.css";
 import "../components/BookingSlotPicker.css";
 import MarketingTracking from "../components/MarketingTracking";
+import LeadAttributionCapture from "../components/LeadAttributionCapture";
 import SeoComplianceClient from "../components/SeoComplianceClient";
 import SeoConversionLayer from "../components/SeoConversionLayer";
 import PremiumMotion from "../components/PremiumMotion";
@@ -144,6 +145,7 @@ fbq('track', 'PageView');`}
           dangerouslySetInnerHTML={{ __html: jsonLd(websiteJsonLd) }}
         />
         <MarketingTracking />
+        <LeadAttributionCapture />
         <SeoComplianceClient />
         <SeoConversionLayer />
         <PremiumMotion />
