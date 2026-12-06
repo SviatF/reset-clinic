@@ -1,3 +1,4 @@
+import { getPublishedPricesForLanding } from "./price-data";
 import { SECONDARY_SEO_LANDINGS } from "./seo-secondary-pages";
 import { SEO_WAVE2_LANDINGS } from "./seo-wave2-pages";
 import { SEO_WAVE3_LANDINGS } from "./seo-wave3-pages";
@@ -147,6 +148,132 @@ function dedupeByPath(landings: SeoLanding[]) {
   });
 }
 
+
+type RelatedItem = SeoLanding["related"][number]["items"][number];
+
+function addQueryLinks(landing: SeoLanding, items: RelatedItem[]): SeoLanding["related"] {
+  const seen = new Set(landing.related.flatMap((group) => group.items.map((item) => normalizeSeoPath(item.href))));
+  const missing = items.filter((item) => normalizeSeoPath(item.href) !== landing.path && !seen.has(normalizeSeoPath(item.href)));
+  if (!missing.length) return landing.related;
+  return [...landing.related, { title: "Пов’язані послуги та інформація", items: missing }];
+}
+
+function applyDecemberQuerySeo(landing: SeoLanding): SeoLanding {
+  switch (landing.path) {
+    case "/dermatology/trichologist-lviv/":
+      return {
+        ...landing,
+        title: "Трихолог у Львові — консультація, послуги та ціни | RESET Clinic",
+        description: "Послуги трихолога у Львові: консультація з трихоскопією, оцінка випадіння волосся та стану шкіри голови. Актуальні ціни й запис у RESET Clinic.",
+        sections: landing.sections.map((section) =>
+          section.title === "Трихологія у Львові"
+            ? { ...section, title: "Послуги трихолога у Львові", text: [
+                "У RESET Clinic доступні консультація трихолога з трихоскопією, повторний прийом і консультація з підбору догляду за волоссям. Формат візиту обирають відповідно до скарг і стану шкіри голови.",
+                ...(section.text ?? []),
+              ] }
+            : section),
+        faq: landing.faq.map((item) => item.question === "Як проходить консультація трихолога?"
+          ? { ...item, question: "Що входить у консультацію у трихолога?", answer: "Лікар збирає анамнез, оглядає волосся та шкіру голови, проводить трихоскопію в межах відповідної консультації та визначає, чи потрібні додаткові обстеження. Після прийому пацієнт отримує індивідуальні рекомендації." }
+          : item),
+        related: addQueryLinks(landing, [
+          { label: "Трихоскопія у Львові", href: "/dermatology/trichoscopy/" },
+          { label: "Випадіння волосся", href: "/skin-problems/hair-loss/" },
+          { label: "Актуальні ціни на послуги трихолога", href: "/price/" },
+        ]),
+      };
+    case "/dermatology/dermoscopy/": {
+      const prices = getPublishedPricesForLanding(landing.path).filter((row) => /дерматоскоп/i.test(row.service));
+      const priceText = prices.length
+        ? prices.map((row) => row.service + " — " + row.price).join("; ") + "."
+        : "Актуальну вартість дерматоскопії уточнюйте у прайсі RESET Clinic або під час запису.";
+      return {
+        ...landing,
+        title: "Дерматоскопія Львів — перевірка родимок, ціни | RESET Clinic",
+        description: "Дерматоскопія у Львові в RESET Clinic: перевірка родимок та новоутворень, оцінка лікаря, актуальна вартість і запис на огляд.",
+        sections: [
+          ...landing.sections.map((section) => section.title === "Коли дерматоскопія особливо доречна"
+            ? { ...section, title: "Коли потрібно перевірити родимки у дерматолога" } : section),
+          { title: "Ціна дерматоскопії у Львові", text: [priceText, "Необхідний обсяг огляду визначає лікар; уточніть умови прийому під час запису."] },
+        ],
+        faq: [
+          ...landing.faq,
+          { question: "Скільки коштує дерматоскопія у Львові?", answer: priceText },
+          { question: "Де перевірити родимки у Львові?", answer: "У RESET Clinic можна записатися на огляд родимок та дерматоскопію. Лікар оцінить утворення і визначить подальші дії." },
+        ],
+        related: addQueryLinks(landing, [
+          { label: "Родимки та новоутворення шкіри", href: "/dermatology/moles-skin-lesions/" },
+          { label: "Консультація дерматолога", href: "/dermatology/dermatologist-lviv/" },
+          { label: "Прайс дерматології", href: "/price/" },
+        ]),
+      };
+    }
+    case "/dermatology/moles-skin-lesions/":
+      return {
+        ...landing,
+        title: "Родимки у Львові — огляд перед видаленням | RESET Clinic",
+        description: "Плануєте видалення родимки у Львові? Почніть з огляду дерматолога та дерматоскопії за показаннями в RESET Clinic. Рекомендації щодо подальших дій.",
+        sections: landing.sections.map((section) => section.title === "Не видаляємо «наосліп»"
+          ? { ...section, title: "Що потрібно знати перед видаленням родимки", text: ["Перед видаленням родимки важливо визначити характер утворення. Лікар оцінює його та за показаннями проводить дерматоскопію, рекомендує спостереження або направляє на подальше обстеження чи видалення."] }
+          : section),
+        faq: [...landing.faq, { question: "З чого почати, якщо хочу видалити родимку у Львові?", answer: "Почніть з огляду дерматолога. За потреби лікар проведе дерматоскопію та пояснить, чи потрібне видалення і куди звернутися для відповідного втручання." }],
+        related: addQueryLinks(landing, [
+          { label: "Перевірка родимок — дерматоскопія", href: "/dermatology/dermoscopy/" },
+          { label: "Консультація дерматолога у Львові", href: "/dermatology/dermatologist-lviv/" },
+        ]),
+      };
+    case "/cosmetology/injection/face-contouring/":
+      return {
+        ...landing,
+        title: "Контурна пластика обличчя у Львові — ціни | RESET Clinic",
+        description: "Контурна пластика обличчя у Львові: ін’єкційна корекція пропорцій філерами за показаннями. Консультація лікаря, актуальний прайс та запис.",
+        h1: "Контурна пластика обличчя у Львові",
+        sections: landing.sections.map((section) => section.title === "Як приймається рішення"
+          ? { ...section, title: "Як планують контурну пластику обличчя" } : section),
+        faq: [...landing.faq, { question: "Від чого залежить ціна контурної пластики обличчя?", answer: "Вартість залежить від зони, обраного препарату та необхідного об’єму. Ознайомитися з актуальними цінами можна у прайсі RESET Clinic; індивідуальний план визначає лікар після консультації." }],
+        related: addQueryLinks(landing, [
+          { label: "Естетична косметологія у Львові", href: "/cosmetology/" },
+          { label: "Ін’єкційна косметологія", href: "/cosmetology/injection/" },
+          { label: "Контурна пластика губ", href: "/cosmetology/injection/lip-contouring/" },
+          { label: "Ціни на косметологічні процедури", href: "/price/" },
+        ]),
+      };
+    case "/cosmetology/":
+      return {
+        ...landing,
+        title: "Косметолог у Львові — естетична косметологія | RESET Clinic",
+        description: "Естетична косметологія у Львові: консультація дермато-косметолога, ін’єкційні, апаратні та доглядові процедури. Ціни й запис у RESET Clinic.",
+        intro: "RESET Clinic — клініка естетичної косметології у Львові. Консультація косметолога допомагає підібрати професійний догляд, ін’єкційні або апаратні процедури відповідно до стану шкіри, показань та індивідуальних потреб.",
+        sections: landing.sections.map((section) => section.title === "Послуги косметології в RESET Clinic"
+          ? { ...section, title: "Послуги естетичної косметології у Львові" } : section),
+        related: addQueryLinks(landing, [
+          { label: "Контурна пластика обличчя", href: "/cosmetology/injection/face-contouring/" },
+          { label: "Діагностика стану шкіри", href: "/cosmetology/hardware/skin-diagnostics/" },
+          { label: "Нерівний тон шкіри", href: "/skin-problems/uneven-skin-tone/" },
+          { label: "Ціни на косметологію", href: "/price/" },
+        ]),
+      };
+    case "/skin-problems/uneven-skin-tone/":
+      return {
+        ...landing,
+        title: "Нерівний тон шкіри — причини та як вирівняти | RESET Clinic",
+        description: "Чому виникає нерівний тон шкіри обличчя: пігментація, почервоніння та сліди постакне. Діагностика й індивідуальний підбір корекції у Львові.",
+        sections: landing.sections.map((section) => {
+          if (section.title === "Що може створювати нерівномірний тон") return { ...section, title: "Причини нерівного тону шкіри обличчя" };
+          if (section.title === "Які напрямки можуть комбінуватися") return { ...section, title: "Як вирівняти тон шкіри: догляд і професійна корекція" };
+          return section;
+        }),
+        faq: [...landing.faq, { question: "Чи можна вирівняти тон шкіри лише домашнім доглядом?", answer: "Це залежить від причини нерівномірності. Фотозахист та відповідний догляд можуть бути частиною плану, але стійкі плями, почервоніння чи постакне варто оцінити зі спеціалістом перед вибором процедур." }],
+        related: addQueryLinks(landing, [
+          { label: "Діагностика шкіри обличчя", href: "/cosmetology/hardware/skin-diagnostics/" },
+          { label: "Лікування пігментації", href: "/dermatology/pigmentation-treatment/" },
+          { label: "Консультація косметолога у Львові", href: "/cosmetology/" },
+        ]),
+      };
+    default:
+      return landing;
+  }
+}
+
 const NORMALIZED_WAVE2_LANDINGS = SEO_WAVE2_LANDINGS.map(normalizeWave2Landing);
 
 const RAW_SEO_LANDINGS = [
@@ -167,6 +294,7 @@ export const ALL_SEO_LANDINGS = dedupeByPath(RAW_SEO_LANDINGS)
   .map(sanitizeSeoLandingPublicCopy)
   .map(applyFinalSeoCopyPolish)
   .map(applyNewPageConversionCopy)
+  .map(applyDecemberQuerySeo)
   .map(normalizeHeadingTypography)
   .map(stripRetiredInternalLinks);
 
