@@ -19,6 +19,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/about/` },
     { url: `${SITE_URL}/contacts/` },
     { url: `${SITE_URL}/blog/` },
+    { url: `${SITE_URL}/blog/reset-academy/` },
   ];
 
   const seo: MetadataRoute.Sitemap = ALL_SEO_LANDINGS

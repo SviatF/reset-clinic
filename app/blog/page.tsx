@@ -126,6 +126,16 @@ export default async function BlogIndexPage() {
           </div>
         </section>
 
+        <section className="reset-blog-topics" style={{paddingTop:0,paddingBottom:48}}>
+          <div className="reset-blog-shell">
+            <Link href="/blog/reset-academy/" className="reset-blog-category-card" style={{border:"1px solid var(--blog-line)",padding:"26px",borderRadius:16,background:"var(--blog-sand)",gridTemplateColumns:"auto minmax(0,1fr) auto",minHeight:0}}>
+              <img src="/assets/academy/hero.jpg" alt="" loading="lazy" style={{width:88,height:88,objectFit:"cover",objectPosition:"center 65%",borderRadius:10}} />
+              <div className="reset-blog-card-copy"><h3>RESET Academy</h3><p>Освітній простір для фахівців естетичної медицини. Програми навчання та професійний розвиток.</p></div>
+              <span className="reset-blog-card-arrow" aria-hidden="true">↗</span>
+            </Link>
+          </div>
+        </section>
+
         <section className="reset-blog-latest">
           <div className="reset-blog-shell">
             <div className="reset-blog-section-heading reset-blog-section-heading-light">

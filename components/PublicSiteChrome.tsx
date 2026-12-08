@@ -8,6 +8,7 @@ const MAIN_NAV = [
   ["Нутриціологія", "/nutrition/"],
   ["Лікарі", "/doctors/"],
   ["Ціни", "/price/"],
+  ["Академія", "/blog/reset-academy/"],
 ] as const;
 
 export function PublicSiteHeader() {
@@ -48,6 +49,7 @@ export function PublicSiteFooter() {
           <Link href="/doctors/">Лікарі</Link>
           <Link href="/price/">Ціни</Link>
           <Link href="/blog/">Блог</Link>
+          <Link href="/blog/reset-academy/">Академія</Link>
           <Link href="/contacts/">Контакти</Link>
         </div>
       </div>
