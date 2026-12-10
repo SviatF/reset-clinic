@@ -19,6 +19,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/about/` },
     { url: `${SITE_URL}/contacts/` },
     { url: `${SITE_URL}/blog/` },
+    { url: `${SITE_URL}/booking/` },
+    { url: `${SITE_URL}/promo/` },
     { url: `${SITE_URL}/blog/reset-academy/` },
   ];
 
@@ -43,20 +45,29 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const categories: MetadataRoute.Sitemap = BLOG_CATEGORIES.map((category) => {
     const categoryPosts = posts.filter((post) => post.category === category.slug);
-    const newestUpdate = categoryPosts.reduce(
-      (latest, post) => Math.max(latest, new Date(post.updated_at).getTime()),
-      0,
-    );
+    const newestUpdate = categoryPosts.reduce((latest, post) => {
+      const updatedAt = new Date(post.updated_at).getTime();
+      return Number.isFinite(updatedAt) ? Math.max(latest, updatedAt) : latest;
+    }, 0);
     return {
       url: `${SITE_URL}${blogCategoryPath(category.slug)}`,
       lastModified: newestUpdate ? new Date(newestUpdate) : undefined,
     };
   });
 
-  const blog: MetadataRoute.Sitemap = posts.map((post) => ({
-    url: `${SITE_URL}${blogPostPath(post)}`,
-    lastModified: new Date(post.updated_at),
-  }));
+  const blog: MetadataRoute.Sitemap = posts.map((post) => {
+    const updatedAt = new Date(post.updated_at);
+    return {
+      url: `${SITE_URL}${blogPostPath(post)}`,
+      lastModified: Number.isFinite(updatedAt.getTime()) ? updatedAt : undefined,
+    };
+  });
 
-  return [...base, ...seo, ...ukrainianWeightPromo, ...polishPromo, ...doctors, ...categories, ...blog];
+  // Keep only one entry per canonical URL, even when route inventories overlap.
+  const entries = [...base, ...seo, ...ukrainianWeightPromo, ...polishPromo, ...doctors, ...categories, ...blog];
+  const unique = new Map<string, MetadataRoute.Sitemap[number]>();
+  for (const entry of entries) {
+    if (!unique.has(entry.url)) unique.set(entry.url, entry);
+  }
+  return [...unique.values()];
 }
