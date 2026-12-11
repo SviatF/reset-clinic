@@ -4,6 +4,7 @@ import { FormEvent, useCallback, useRef, useState } from "react";
 import type { BookingSelection } from "../lib/booking-types";
 import { trackLeadConversion, trackPromoCustomEvent } from "../lib/marketing-pixels";
 import BookingSlotPicker from "./BookingSlotPicker";
+import { leadAttributionContext } from "../lib/lead-attribution-client";
 
 const TRACKING_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid", "fbclid", "ttclid"] as const;
 
@@ -87,6 +88,7 @@ export default function PromoLeadForm({
           formId,
           pageUrl: window.location.href,
           pagePath: window.location.pathname,
+          ...leadAttributionContext(),
           referrer: document.referrer || undefined,
           utmSource: trackingValue("utm_source"),
           utmMedium: trackingValue("utm_medium"),

@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect } from "react";
+import { leadAttributionContext } from "../lib/lead-attribution-client";
 
 const TRACKING_KEYS = [
   "utm_source",
@@ -313,6 +314,7 @@ function setupBookingWidget(root: HTMLElement, startedAt: number) {
       formId: "booking-widget",
       pageUrl: window.location.href,
       pagePath: window.location.pathname,
+      ...leadAttributionContext(),
       referrer: document.referrer || undefined,
       utmSource: trackingValue("utm_source"),
       utmMedium: trackingValue("utm_medium"),
