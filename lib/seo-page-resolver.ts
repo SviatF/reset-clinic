@@ -274,6 +274,62 @@ function applyDecemberQuerySeo(landing: SeoLanding): SeoLanding {
   }
 }
 
+// Query opportunities observed in December: keep existing canonical routes and medical copy.
+function applyDecemberOpportunities(landing: SeoLanding): SeoLanding {
+  switch (landing.path) {
+    case "/cosmetology/injection/biorevitalization/":
+      return {
+        ...landing,
+        title: "Біоревіталізація у Львові — ціни та консультація | RESET Clinic",
+        description: "Біоревіталізація обличчя у Львові: консультація косметолога, підбір препарату за показаннями, актуальні ціни та запис у RESET Clinic.",
+        intro: "Біоревіталізація у Львові в RESET Clinic починається з оцінки стану шкіри. Лікар визначає, чи доцільна ін’єкційна процедура, підбирає препарат і протокол та пояснює можливі реакції й відновлення.",
+        sections: landing.sections.map((section) => {
+          if (section.title === "Препарат підбирається під задачу") return { ...section, title: "Препарати для біоревіталізації: як обирає лікар" };
+          if (section.title === "Курс не визначається автоматично") return { ...section, title: "Скільки процедур біоревіталізації потрібно" };
+          return section;
+        }),
+        faq: [...landing.faq, { question: "Від чого залежить ціна біоревіталізації у Львові?", answer: "Вартість залежить від обраного препарату, зони та обсягу процедури. Актуальні ціни наведені у прайсі RESET Clinic; індивідуальний план визначає лікар." }],
+        related: addQueryLinks(landing, [
+          { label: "Ін’єкційна косметологія", href: "/cosmetology/injection/" },
+          { label: "Консультація косметолога у Львові", href: "/cosmetology/" },
+          { label: "Мезотерапія", href: "/cosmetology/injection/mesotherapy/" },
+          { label: "Ціни на біоревіталізацію", href: "/price/" },
+        ]),
+      };
+    case "/skin-problems/uneven-skin-tone/":
+      return {
+        ...landing,
+        h1: "Нерівний тон шкіри обличчя",
+        intro: "Нерівний тон шкіри обличчя може проявлятися пігментними плямами, почервонінням, слідами постакне або тьмяністю. Щоб підібрати догляд чи професійну корекцію, важливо визначити причину зміни кольору шкіри.",
+        related: addQueryLinks(landing, [
+          { label: "Нерівний рельєф шкіри: причини та корекція", href: "/skin-problems/uneven-skin-texture/" },
+          { label: "Сліди постакне", href: "/skin-problems/post-acne/" },
+        ]),
+      };
+    case "/skin-problems/uneven-skin-texture/":
+      return {
+        ...landing,
+        title: "Нерівний рельєф шкіри — причини та як вирівняти | RESET Clinic",
+        description: "Нерівний рельєф шкіри обличчя: розширені пори, комедони та рубці постакне. Як визначити причину і підібрати корекцію в RESET Clinic у Львові.",
+        h1: "Нерівний рельєф шкіри обличчя",
+        intro: "Нерівний рельєф шкіри обличчя — це зміни її текстури: помітні пори, комедони, поверхнева нерівність або рубці після акне. На відміну від нерівного тону, тут йдеться насамперед про структуру поверхні шкіри. Підхід до корекції залежить від причини.",
+        sections: landing.sections.map((section) => {
+          if (section.title === "Що може створювати нерівний рельєф") return { ...section, title: "Причини нерівного рельєфу шкіри" };
+          if (section.title === "Як обирається метод") return { ...section, title: "Як вирівняти рельєф шкіри: вибір методу" };
+          return section;
+        }),
+        faq: [...landing.faq, { question: "Чим нерівний рельєф відрізняється від нерівного тону шкіри?", answer: "Рельєф описує текстуру та структуру поверхні, а тон — її колір. Ці зміни можуть поєднуватися, тому метод корекції обирають після оцінки шкіри." }],
+        related: addQueryLinks(landing, [
+          { label: "Нерівний тон шкіри", href: "/skin-problems/uneven-skin-tone/" },
+          { label: "Діагностика стану шкіри", href: "/cosmetology/hardware/skin-diagnostics/" },
+          { label: "Консультація косметолога", href: "/cosmetology/" },
+        ]),
+      };
+    default:
+      return landing;
+  }
+}
+
 const NORMALIZED_WAVE2_LANDINGS = SEO_WAVE2_LANDINGS.map(normalizeWave2Landing);
 
 const RAW_SEO_LANDINGS = [
@@ -295,6 +351,7 @@ export const ALL_SEO_LANDINGS = dedupeByPath(RAW_SEO_LANDINGS)
   .map(applyFinalSeoCopyPolish)
   .map(applyNewPageConversionCopy)
   .map(applyDecemberQuerySeo)
+  .map(applyDecemberOpportunities)
   .map(normalizeHeadingTypography)
   .map(stripRetiredInternalLinks);
 
