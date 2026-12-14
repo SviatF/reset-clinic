@@ -28,9 +28,9 @@ type SeoEntry = {
 
 export const SEO_BY_ROUTE: Record<SeoRoute, SeoEntry> = {
   "/": {
-    title: "RESET Clinic Львів — клініка естетичної медицини",
+    title: "RESET Clinic (Ресет) Львів — клініка естетичної медицини",
     description:
-      "RESET Clinic у Львові: дерматологія, ін’єкційна, апаратна й доглядова косметологія, трихологія та сімейна медицина. Доказовий підхід і сертифіковане обладнання.",
+      "RESET Clinic (Ресет) у Львові, вул. Кульпарківська, 93/2: дерматологія, косметологія, трихологія, нутриціологія та онлайн-запис.",
     index: true,
     follow: true,
     schemaType: "WebPage",
@@ -55,9 +55,9 @@ export const SEO_BY_ROUTE: Record<SeoRoute, SeoEntry> = {
     breadcrumbName: "Лікарі",
   },
   "/contacts/": {
-    title: "Контакти RESET Clinic у Львові — Кульпарківська, 93/2",
+    title: "RESET Clinic — Кульпарківська 93/2, Львів | Контакти",
     description:
-      "RESET Clinic: м. Львів, вул. Кульпарківська, 93/2. Телефон +380 93 282 88 88. Пн–сб 10:00–20:00, нд 11:00–17:00. Запис на консультацію та процедури.",
+      "Адреса RESET Clinic (Ресет): Львів, вул. Кульпарківська, 93/2. Телефон +380 93 282 88 88. Пн–сб 10:00–20:00, нд 11:00–17:00.",
     index: true,
     follow: true,
     schemaType: "ContactPage",
@@ -170,7 +170,7 @@ export const clinicJsonLd = {
   "@type": "MedicalClinic",
   "@id": clinicId,
   name: SITE_NAME,
-  alternateName: "Reset",
+  alternateName: ["Reset", "Ресет", "Ресет Клініка"],
   url: SITE_URL,
   image: `${SITE_URL}${DEFAULT_OG_IMAGE}`,
   logo: `${SITE_URL}/assets/logo-main.png`,
