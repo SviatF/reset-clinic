@@ -124,6 +124,10 @@ function optimizePriceCopy(html: string, route: string) {
   });
 }
 
+const markup = "<section class=\"reset-pts-partnership\" aria-label=\"Цифровий розвиток клініки\"><div class=\"reset-pts-partnership-inner\"><h2>Цифровий розвиток клініки</h2><div class=\"reset-pts-partnership-row\"><span class=\"reset-pts-partnership-mark\" aria-hidden=\"true\"><img src=\"/partners/pts-mark.svg\" alt=\"\" width=\"34\" height=\"22\" loading=\"lazy\" decoding=\"async\"></span><p>Розробку нинішнього сайту RESET Clinic та performance-маркетинг реалізовано у співпраці з командою <a href=\"https://pts-cooperation.com/?utm_source=resetclinic&amp;utm_medium=referral&amp;utm_campaign=client_partners&amp;utm_content=about_page\" rel=\"nofollow\">PTS Cooperation</a>. Цифрове партнерство спрямоване на доступність інформації про послуги клініки та розвиток онлайн-каналів звернення пацієнтів.</p></div></div></section>";
+
+function insert(html: string, route: string){if(route!=="/about/")return html;const footer='<div data-elementor-type="footer"';if(html.split(footer).length!==2||html.includes('class="reset-pts-partnership"'))return html;return html.replace(footer,markup+footer)}
+
 export default function LegacyPage({
   data,
   mobile,
@@ -195,6 +199,13 @@ export default function LegacyPage({
         }
       `}</style>
 
+      {route === "/about/" ? (
+        <>
+          <style>{".legacy-page .reset-pts-partnership{padding:24px clamp(18px,5vw,64px) 40px;background:#f5f4ed;color:#29201b;font-family:Manrope,Arial,sans-serif;box-sizing:border-box}\n.legacy-page .reset-pts-partnership-inner{width:100%;max-width:1180px;margin:0 auto;border-top:1px solid #d8d3c8;padding-top:24px}\n.legacy-page .reset-pts-partnership h2{font-family:inherit;font-size:11px;font-weight:600;line-height:1.5;letter-spacing:.12em;text-transform:uppercase;color:#62584f;margin:0 0 14px}\n.legacy-page .reset-pts-partnership-row{display:flex;align-items:flex-start;gap:14px}\n.legacy-page .reset-pts-partnership-mark{width:48px;height:44px;flex:0 0 48px;display:grid;place-items:center;border:1px solid #d8d3c8;border-radius:9px;background:#fbfaf7}\n.legacy-page .reset-pts-partnership-mark img{width:34px;height:22px;object-fit:contain;display:block}\n.legacy-page .reset-pts-partnership p{min-width:0;max-width:780px;margin:0;color:#51483e;font-size:14px;line-height:1.65}\n.legacy-page .reset-pts-partnership a{color:#29201b;text-decoration:underline;text-underline-offset:3px;font-weight:700;white-space:nowrap}\n.legacy-page .reset-pts-partnership a:focus-visible{outline:2px solid #29201b;outline-offset:3px}\n@media(max-width:767px){.legacy-page .reset-pts-partnership{padding-bottom:28px}.legacy-page .reset-pts-partnership-row{gap:12px}}"}</style>
+          <noscript><style>{".legacy-page.legacy-styles-pending{visibility:visible!important}"}</style></noscript>
+        </>
+      ) : null}
+
       {route === "/price/" ? (
         <style>{`
           .legacy-page [data-id="9e3b686"],
@@ -227,13 +238,13 @@ export default function LegacyPage({
 
       <div
         className={`legacy-page legacy-styles-pending legacy-desktop ${data.bodyClass}`}
-        dangerouslySetInnerHTML={{ __html: insertGiftCardCarousel(desktopHtml, route) }}
+        dangerouslySetInnerHTML={{ __html: insert(insertGiftCardCarousel(desktopHtml, route), route) }}
       />
 
       {mobile && mobileHtml ? (
         <div
           className={`legacy-page legacy-styles-pending legacy-mobile ${mobile.bodyClass}`}
-          dangerouslySetInnerHTML={{ __html: insertGiftCardCarousel(mobileHtml, route) }}
+          dangerouslySetInnerHTML={{ __html: insert(insertGiftCardCarousel(mobileHtml, route), route) }}
         />
       ) : null}
 
