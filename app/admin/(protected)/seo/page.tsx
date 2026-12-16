@@ -13,6 +13,7 @@ import {
 } from "../../../../lib/seo-market-master";
 import type { SeoMarketStatus } from "../../../../lib/seo-market-map";
 import { isSeoTelegramConfigured } from "../../../../lib/seo-telegram";
+import { buildIntentPlan, INTENT_LABELS } from "../../../../lib/seo-intent-plan";
 
 type Props = {
   searchParams: Promise<{
@@ -23,6 +24,7 @@ type Props = {
     ga4?: string;
     indexed?: string;
     error?: string;
+    intentPage?: string;
   }>;
 };
 
@@ -100,10 +102,16 @@ export default async function AdminSeoPage({ searchParams }: Props) {
     getSeoAutomationState(),
   ]);
   const command = buildSeoCommandCenter(gsc);
+  const intentPlan = buildIntentPlan(gsc, pages, command.latestAvailableDate ?? command.requestedDate);
+  const protectedPaths = new Set(intentPlan.guards.filter(p => p.guard === "protected").map(p => p.path));
+  const candidatePaths = new Set(intentPlan.guards.filter(p => p.guard === "candidate").map(p => p.path));
+  const intentPageCount = Math.max(1, Math.ceil(intentPlan.queries.length / 50));
+  const requestedIntentPage = Number(params.intentPage || 1);
+  const intentPage = Math.min(intentPageCount, Math.max(1, Number.isFinite(requestedIntentPage) ? Math.floor(requestedIntentPage) : 1));
   const score = averageSeoScore(pages);
   const failed = Number(params.failed || 0);
   const indexed = pages.filter((page) => page.indexed_status?.toLowerCase().includes("pass"));
-  const needsAttention = pages.filter((page) => page.indexable && page.seo_score < 85);
+  const needsAttention = pages.filter((page) => page.indexable && page.seo_score < 85 && candidatePaths.has(page.path));
 
   return (
     <>
@@ -185,11 +193,29 @@ export default async function AdminSeoPage({ searchParams }: Props) {
         <p className="admin-kpi-note">Дані за доступними рядками GSC, розподілені за URL. Загальна статистика сайту та історія інших напрямів збережені.</p>
       </section>
 
-      <section className="admin-section">
-        <div className="admin-section-header"><h2>SEO Opportunities</h2><span>позиції 4–20 · від 5 показів · косметологія, потім дерматологія</span></div>
-        <div className="admin-table-wrap">
-          {command.opportunities.length ? <table className="admin-table"><thead><tr><th>Query</th><th>Напрям</th><th>Clicks</th><th>Impressions</th><th>CTR</th><th>Position</th><th>Priority</th></tr></thead><tbody>{command.opportunities.map((row) => <tr key={row.focus + ":" + row.key}><td><strong>{row.key}</strong></td><td>{row.focus === "cosmetology" ? "1. Косметологія" : "2. Дерматологія"}</td><td>{number(row.clicks)}</td><td>{number(row.impressions)}</td><td>{percent(row.ctr)}</td><td>{metricPosition(row.position)}</td><td><span className="admin-badge warn">{row.opportunityScore.toFixed(2)}</span></td></tr>)}</tbody></table> : <div className="admin-empty">Поки немає можливостей у пріоритетних напрямах за заданими порогами.</div>}
+      <section className="admin-section" id="intent-plan">
+        <div className="admin-section-header"><h2>Семантичне ядро за інтентами</h2><span>Косметологія → Дерматологія</span></div>
+        <div className="admin-grid">
+          <div className="admin-card"><div className="admin-label">Захищені URL</div><div className="admin-metric">{protectedPaths.size}</div><div className="admin-kpi-note">Є кліки або покази в ТОП-10 за доступні 90 днів</div></div>
+          <div className="admin-card"><div className="admin-label">Кандидати на погодження</div><div className="admin-metric">{candidatePaths.size}</div><div className="admin-kpi-note">Без автоматичного редагування</div></div>
+          <div className="admin-card"><div className="admin-label">Потребують перевірки</div><div className="admin-metric">{intentPlan.guards.filter(p => p.guard === "review").length}</div><div className="admin-kpi-note">Включно з URL без даних та поза пріоритетом</div></div>
+          <div className="admin-card"><div className="admin-label">Запити до опрацювання</div><div className="admin-metric">{intentPlan.workQueue.length}</div><div className="admin-kpi-note">Лише після погодження</div></div>
         </div>
+        <p className="admin-kpi-note">Рішення за наявними рядками GSC до {command.latestAvailableDate ?? "—"}. Відсутність даних не означає відсутності трафіку. Публічні URL, тексти та індексація автоматично не змінюються.</p>
+        <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Напрям</th><th>Інтент</th><th>Запити</th><th>Покази</th><th>Кліки</th><th>CTR</th></tr></thead><tbody>
+          {intentPlan.intentMetrics.map(row => <tr key={row.direction+row.intent}><td>{row.direction === "cosmetology" ? "1. Косметологія" : "2. Дерматологія"}</td><td>{INTENT_LABELS[row.intent]}</td><td>{row.queries}</td><td>{number(row.impressions)}</td><td>{number(row.clicks)}</td><td>{row.impressions ? percent(row.ctr) : "—"}</td></tr>)}
+        </tbody></table></div>
+        <details className="admin-card admin-section"><summary>Карта цільових посадкових ({intentPlan.seedMap.length})</summary><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Напрям</th><th>Тема / URL</th><th>Тип</th></tr></thead><tbody>{intentPlan.seedMap.map(row => <tr key={row.path}><td>{row.direction === "cosmetology" ? "Косметологія" : "Дерматологія"}</td><td><a href={row.path}>{row.title}</a><br/><span className="admin-code">{row.path}</span></td><td>{row.problem ? "Проблема / симптом" : "Послуга / консультація"}</td></tr>)}</tbody></table></div></details>
+        <details className="admin-card admin-section"><summary>Реєстр захищених URL ({protectedPaths.size})</summary><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>URL</th><th>Кліки · 90 днів</th><th>Покази</th><th>Причина захисту</th></tr></thead><tbody>{intentPlan.guards.filter(p => p.guard === "protected").sort((a,b)=>b.clicks-a.clicks || b.impressions-a.impressions).map(row => <tr key={row.path}><td><a href={row.path}>{row.path}</a></td><td>{number(row.clicks)}</td><td>{number(row.impressions)}</td><td>{row.reason}</td></tr>)}</tbody></table></div></details>
+        <details className="admin-card admin-section"><summary>Нові, слабкі та неперевірені URL ({intentPlan.guards.filter(p => p.guard !== "protected").length})</summary><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>URL</th><th>Індексація</th><th>Статус</th><th>Причина</th></tr></thead><tbody>{intentPlan.guards.filter(p => p.guard !== "protected").map(row => <tr key={row.path}><td><a href={row.path}>{row.path}</a></td><td>{row.inspected || "Не перевірено"}</td><td>{row.guard === "candidate" ? "На погодження" : "Перевірити"}</td><td>{row.reason}</td></tr>)}</tbody></table></div></details>
+      </section>
+
+      <section className="admin-section">
+        <div className="admin-section-header"><h2>SEO Opportunities · за інтентами</h2><span>Реальні запити GSC · 28 днів</span></div>
+        <div className="admin-table-wrap">
+          {intentPlan.queries.length ? <table className="admin-table"><thead><tr><th>Запит / напрям</th><th>Інтент</th><th>Фактичний URL</th><th>Можливий цільовий URL</th><th>Кліки / покази</th><th>Позиція</th><th>Рішення</th></tr></thead><tbody>{intentPlan.queries.slice((intentPage-1)*50,intentPage*50).map(row => <tr key={row.query}><td><strong>{row.query}</strong><br/><span className="admin-kpi-note">{row.direction === "cosmetology" ? "1. Косметологія" : "2. Дерматологія"}</span></td><td>{INTENT_LABELS[row.intent]}</td><td className="admin-code">{row.current || "—"}{row.overlap ? <details><summary>Перетин URL</summary>{row.paths.map(p=><div key={p.path}>{p.path} · {number(p.impressions)} пок.</div>)}</details> : null}</td><td className="admin-code">{row.target || "Потребує уточнення"}</td><td>{number(row.clicks)} / {number(row.impressions)}</td><td>{metricPosition(row.position)}</td><td><span className={`admin-badge ${row.protected ? "good" : "warn"}`}>{row.action}</span></td></tr>)}</tbody></table> : <div className="admin-empty">Немає доступних тематичних запитів. Синхронізуйте GSC; не змінюйте сторінки навмання.</div>}
+        </div>
+        {intentPageCount > 1 ? <div style={{display:"flex",gap:12,alignItems:"center"}}>{intentPage > 1 ? <a className="admin-btn" href={`?intentPage=${intentPage-1}#intent-plan`}>Попередня</a> : null}<span>{intentPage} / {intentPageCount}</span>{intentPage < intentPageCount ? <a className="admin-btn" href={`?intentPage=${intentPage+1}#intent-plan`}>Наступна</a> : null}</div> : null}
       </section>
 
       <section className="admin-two-col admin-section">
@@ -220,10 +246,10 @@ export default async function AdminSeoPage({ searchParams }: Props) {
           <div className="admin-card"><div className="admin-label">SEO Health</div><div className="admin-metric">{score}/100</div><div className="admin-progress"><span style={{ width: `${score}%` }} /></div></div>
           <div className="admin-card"><div className="admin-label">Indexable</div><div className="admin-metric">{pages.filter((page) => page.indexable).length}</div><div className="admin-kpi-note">public SEO pages</div></div>
           <div className="admin-card"><div className="admin-label">URL Inspection PASS</div><div className="admin-metric">{indexed.length}</div><div className="admin-kpi-note">із синхронізованих inspection states</div></div>
-          <div className="admin-card"><div className="admin-label">Need attention</div><div className="admin-metric">{needsAttention.length}</div><div className="admin-kpi-note">indexable із score &lt; 85</div></div>
+          <div className="admin-card"><div className="admin-label">Need attention</div><div className="admin-metric">{needsAttention.length}</div><div className="admin-kpi-note">кандидати на погодження зі score &lt; 85</div></div>
         </div>
         <div className="admin-table-wrap admin-section">
-          {needsAttention.length ? <table className="admin-table"><thead><tr><th>URL</th><th>Title / H1</th><th>Score</th><th>Google</th></tr></thead><tbody>{needsAttention.slice(0, 30).map((page) => <tr key={page.id}><td><a href={page.path} target="_blank" rel="noreferrer" className="admin-code">{page.path}</a></td><td><strong>{page.title || "—"}</strong><br /><span className="admin-kpi-note">H1: {page.h1 || "не зафіксовано"}</span></td><td><strong>{page.seo_score}/100</strong></td><td>{page.indexed_status || "not synced"}</td></tr>)}</tbody></table> : <div className="admin-empty">Критичних SEO audit issues немає.</div>}
+          {needsAttention.length ? <table className="admin-table"><thead><tr><th>URL</th><th>Title / H1</th><th>Score</th><th>Google</th></tr></thead><tbody>{needsAttention.slice(0, 30).map((page) => <tr key={page.id}><td><a href={page.path} target="_blank" rel="noreferrer" className="admin-code">{page.path}</a></td><td><strong>{page.title || "—"}</strong><br /><span className="admin-kpi-note">H1: {page.h1 || "не зафіксовано"}</span></td><td><strong>{page.seo_score}/100</strong></td><td>{page.indexed_status || "not synced"}</td></tr>)}</tbody></table> : <div className="admin-empty">Немає кандидатів із низьким балом; захищені та неперевірені URL виключені з цієї черги.</div>}
         </div>
       </section>
 
@@ -240,7 +266,7 @@ export default async function AdminSeoPage({ searchParams }: Props) {
 
       <section className="admin-section">
         <div className="admin-section-header"><h2>Market Expansion Map</h2><span>LIVE → review → ISR → sitemap → index</span></div>
-        <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Priority</th><th>Cluster / asset</th><th>URL / intent</th><th>Status</th><th>Conversion</th></tr></thead><tbody>{SEO_MASTER_MARKET_MAP.map((item) => <tr key={item.path}><td><strong>{item.priority}</strong></td><td>{CLUSTER_LABELS[item.cluster] || item.cluster}<br /><span className="admin-kpi-note">{item.asset}</span></td><td><strong>{item.title}</strong><br /><span className="admin-code">{item.path}</span>{item.notes ? <><br /><span className="admin-kpi-note">{item.notes}</span></> : null}</td><td><span className={`admin-badge ${statusClass(item.status)}`}>{STATUS_LABELS[item.status]}</span>{item.reviewRequired ? <><br /><span className="admin-kpi-note">medical review</span></> : null}</td><td><span className="admin-code">{item.conversionPath}</span></td></tr>)}</tbody></table></div>
+        <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Priority</th><th>Cluster / asset</th><th>URL / intent</th><th>Status</th><th>Conversion</th></tr></thead><tbody>{SEO_MASTER_MARKET_MAP.map((item) => <tr key={item.path}><td><strong>{protectedPaths.has(item.path) ? "Захищено" : item.cluster === "trichology" || item.cluster === "nutrition" ? "Моніторинг" : item.priority}</strong></td><td>{CLUSTER_LABELS[item.cluster] || item.cluster}<br /><span className="admin-kpi-note">{item.asset}</span></td><td><strong>{item.title}</strong><br /><span className="admin-code">{item.path}</span>{item.notes ? <><br /><span className="admin-kpi-note">{item.notes}</span></> : null}</td><td><span className={`admin-badge ${statusClass(item.status)}`}>{STATUS_LABELS[item.status]}</span>{item.reviewRequired ? <><br /><span className="admin-kpi-note">medical review</span></> : null}</td><td><span className="admin-code">{item.conversionPath}</span></td></tr>)}</tbody></table></div>
       </section>
     </>
   );
