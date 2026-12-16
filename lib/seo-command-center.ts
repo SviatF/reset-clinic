@@ -24,6 +24,7 @@ export type SeoMovement = SeoEntityMetric & {
 
 export type SeoOpportunity = SeoEntityMetric & {
   opportunityScore: number;
+  focus: Exclude<SeoFocus, "maintenance">;
 };
 
 export type SeoAutomationState = {
@@ -144,6 +145,43 @@ function compareEntities(current: SeoEntityMetric[], previous: SeoEntityMetric[]
   });
 }
 
+export type SeoFocus = "cosmetology" | "dermatology" | "maintenance";
+
+export function seoFocusForPage(url: string): SeoFocus {
+  let path: string;
+  try { path = new URL(url, "https://resetclinic.org").pathname.toLowerCase(); }
+  catch { return "maintenance"; }
+  // Hair/scalp routes are maintenance, not growth targets.
+  if (/(?:trich|hair-|scalp|alopecia|dandruff)/.test(path)) return "maintenance";
+  if (path.startsWith("/cosmetology/") || path.startsWith("/skin-care/") ||
+      path.startsWith("/blog/kosmetolohiya/") || path.startsWith("/blog/dohlyad-za-shkiroyu/") ||
+      /^\/skin-problems\/(?:uneven-skin-tone|uneven-skin-texture|enlarged-pores|wrinkles|dehydrated-skin|skin-laxity|oily-skin|sensitive-skin)\/$/.test(path) ||
+      /^\/promo\/(?:botulinotherapy|lips|ipl-face|facial-cleaning)\/?$/.test(path) ||
+      /^\/pl\/promo\/(?:botoks-lwow|modelowanie-ust-lwow|ipl-twarz-lwow|oczyszczanie-twarzy-lwow)\/?$/.test(path)) return "cosmetology";
+  if (path.startsWith("/dermatology/") || path.startsWith("/skin-problems/") ||
+      /^\/blog\/(?:dermatolohiya|akne|rozatsea|pihmentatsiya)\//.test(path)) return "dermatology";
+  return "maintenance";
+}
+
+function focusForQuery(query: string): SeoFocus {
+  const q = query.toLocaleLowerCase("uk-UA");
+  if (/трих|trich|trych|alopec|алопец|випад.{0,16}волос|выпад.{0,16}волос|лупа|перхот|шкір[аиі] голов|кож[аиі] голов|hair loss|scalp|dandruff|wypadanie włos/.test(q)) return "maintenance";
+  if (/косметолог|kosmetolog|біоревітал|биоревитал|ботокс|ботул|філер|филлер|мезотерап|полінуклеот|полинуклеот|rf.ліфт|rf.лифт|ipl|aquapure|чистк.{0,12}(облич|лиц)|контурн.{0,12}пластик|збільшення губ|увеличение губ|нерівний (тон|рельєф)|неравномерный тон|неровный рельеф|зморш|морщин|розширені пори/.test(q)) return "cosmetology";
+  if (/дерматолог|dermatolog|дерматоскоп|дерматит|акне|розаце|екзем|экзем|родим|невус|пігмент|пигмент|псоріаз|псориаз|висип|сыпь|постакне/.test(q)) return "dermatology";
+  return "maintenance";
+}
+
+function focusForOpportunity(row: GscRow): SeoFocus {
+  const q = (row.query || "").trim();
+  if (!q || /^(reset|ресет|reset clinic|ресет клініка)$/i.test(q) || /кульпарківськ|кульпарковск|hydropeptide|biopatid|біопат[іи]д/i.test(q)) return "maintenance";
+  if (/трих|trich|trych|alopec|алопец|випад.{0,16}волос|выпад.{0,16}волос|лупа|перхот|шкір[аиі] голов|кож[аиі] голов|hair loss|scalp|dandruff|wypadanie włos/i.test(q)) return "maintenance";
+  const pageFocus = seoFocusForPage(row.page);
+  const queryFocus = focusForQuery(q);
+  // Use explicit query intent first, but never promote hair/scalp landing URLs.
+  if (pageFocus === "maintenance" && /(?:trich|hair-|scalp|alopecia|dandruff)/i.test(row.page)) return "maintenance";
+  return queryFocus !== "maintenance" ? queryFocus : pageFocus;
+}
+
 export function buildSeoCommandCenter(rows: GscRow[], requestedDate = kyivYesterday()) {
   const availableDates = [...new Set(rows.map((row) => row.date).filter(Boolean))].sort();
   const latestAvailableDate = availableDates.filter((date) => date <= requestedDate).at(-1) || availableDates.at(-1) || null;
@@ -208,14 +246,26 @@ export function buildSeoCommandCenter(rows: GscRow[], requestedDate = kyivYester
     .sort((a, b) => b.impressions - a.impressions)
     .slice(0, 20);
 
-  const opportunities: SeoOpportunity[] = queries28
-    .filter((row) => row.impressions >= 10 && row.position > 3 && row.position <= 20)
-    .map((row) => ({
-      ...row,
-      opportunityScore: row.impressions * Math.max(0.01, 0.12 - row.ctr) * Math.min(2, row.position / 10),
-    }))
-    .sort((a, b) => b.opportunityScore - a.opportunityScore)
-    .slice(0, 20);
+  // Scope the active queue to the two approved disciplines; global metrics stay intact.
+  const opportunities: SeoOpportunity[] = (["cosmetology", "dermatology"] as const).flatMap((focus) =>
+    groupRows(current28Rows.filter((row) => focusForOpportunity(row) === focus), "query")
+      .filter((row) => row.impressions >= 5 && row.position > 3 && row.position <= 20)
+      .map((row) => ({
+        ...row,
+        focus,
+        opportunityScore: row.impressions * Math.max(0.01, 0.12 - row.ctr) * Math.min(2, row.position / 10),
+      }))
+      .sort((a, b) => b.opportunityScore - a.opportunityScore)
+  );
+
+  const focusMetrics = (["cosmetology", "dermatology"] as const).map((focus) => {
+    const windows = [7, 28, 90].map((days) => {
+      const startDate = shiftDate(reportDate, 1 - days);
+      const periodRows = rows.filter((row) => within(row.date, startDate, reportDate) && seoFocusForPage(row.page) === focus);
+      return { days, startDate, endDate: reportDate, ...aggregateRows(periodRows) };
+    });
+    return { focus, windows };
+  });
 
   return {
     requestedDate: reportDate,
@@ -255,6 +305,7 @@ export function buildSeoCommandCenter(rows: GscRow[], requestedDate = kyivYester
     newQueries,
     lostQueries,
     opportunities,
+    focusMetrics,
   };
 }
 
