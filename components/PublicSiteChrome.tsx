@@ -1,8 +1,8 @@
 import Link from "next/link";
 
 const MAIN_NAV = [
-  ["Дерматологія", "/dermatology/"],
   ["Косметологія", "/cosmetology/"],
+  ["Дерматологія", "/dermatology/"],
   ["Проблеми шкіри", "/skin-problems/"],
   ["Догляд", "/skin-care/"],
   ["Нутриціологія", "/nutrition/"],
