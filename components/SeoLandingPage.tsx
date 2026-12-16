@@ -19,8 +19,8 @@ import { seoDoctorSlugsForLanding } from "../lib/seo-priority-pages";
 import { seoLandingVisual } from "../lib/seo-visuals";
 
 const MAIN_NAV = [
-  ["Дерматологія", "/dermatology/"],
   ["Косметологія", "/cosmetology/"],
+  ["Дерматологія", "/dermatology/"],
   ["Проблеми шкіри", "/skin-problems/"],
   ["Догляд", "/skin-care/"],
   ["Нутриціологія", "/nutrition/"],
