@@ -22,21 +22,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const data = (pages as Record<string, LegacyPageData>)[key];
   if (!data) return { title: "RESET Clinic" };
 
-  const metadata = buildMetadata(key, data.title);
-  return {
-    ...metadata,
-    robots: {
-      index: true,
-      follow: true,
-      googleBot: {
-        index: true,
-        follow: true,
-        "max-image-preview": "large",
-        "max-snippet": -1,
-        "max-video-preview": -1,
-      },
-    },
-  };
+  // Preserve route-specific indexing policy (including noindex on thank-you).
+  return buildMetadata(key, data.title);
 }
 
 export default async function Page({ params }: Props) {
