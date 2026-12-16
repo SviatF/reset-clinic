@@ -1,5 +1,13 @@
 const INDEXABLE_SERVICE_LINKS = [
   {
+    href: "/cosmetology/",
+    match: (value: string) => value.includes("консультац") && value.includes("косметолог"),
+  },
+  {
+    href: "/dermatology/moles-skin-lesions/",
+    match: (value: string) => value.includes("огляд") && value.includes("новоутвор"),
+  },
+  {
     href: "/dermatology/dermatologist-lviv/",
     match: (value: string) => value.includes("консультац") && value.includes("дерматолог"),
   },
@@ -99,13 +107,44 @@ function normalizeVisibleHtml(value: string) {
 function serviceLandingHref(innerHtml: string) {
   const visible = normalizeVisibleHtml(innerHtml);
   if (!visible || visible.includes("biopatid")) return null;
+  // Scalp mesotherapy is not the same service as facial mesotherapy.
+  if (visible.includes("мезотерап") && /голов|волос/.test(visible)) return null;
   return INDEXABLE_SERVICE_LINKS.find((rule) => rule.match(visible))?.href ?? null;
+}
+
+// Exact existing section names only; preserve visible wording and prices.
+const PRICE_SECTION_LINKS: Record<string, string> = {
+  "дермато-косметолог": "/cosmetology/",
+  "ботулінотерапія (чоловіки)": "/cosmetology/injection/botulinum-therapy/",
+  "біоревіталізація, біорепарація": "/cosmetology/injection/biorevitalization/",
+  "контурна пластика губ": "/cosmetology/injection/lip-contouring/",
+  "контурна пластика обличчя": "/cosmetology/injection/face-contouring/",
+  "дерматоскопія": "/dermatology/dermoscopy/",
+  "ipl терапія": "/cosmetology/hardware/ipl/",
+  "мікроголковий rf": "/cosmetology/hardware/microneedle-rf/",
+  "led терапія": "/cosmetology/hardware/led-therapy/",
+  "pluvia system безін'єкційна мезотерапія": "/cosmetology/hardware/needle-free-mesotherapy/",
+};
+
+const SERVICE_SECTION_LINKS: Record<string, string> = {
+  "ін'єкційна косметологія": "/cosmetology/injection/",
+  "апаратна косметологія": "/cosmetology/hardware/",
+  "доглядова косметологія": "/cosmetology/",
+};
+
+function linkExistingSectionHeadings(html: string, route: string) {
+  const links = route === "/price/" ? PRICE_SECTION_LINKS : SERVICE_SECTION_LINKS;
+  return html.replace(/<(h[2-4])([^>]*)>([\s\S]*?)<\/\1>/gi, (full, tag: string, attrs: string, inner: string) => {
+    if (/<a\b/i.test(inner)) return full;
+    const href = links[normalizeVisibleHtml(inner)];
+    return href ? `<${tag}${attrs}><a class="reset-seo-service-link" href="${href}">${inner}</a></${tag}>` : full;
+  });
 }
 
 export function linkLegacyMoneyPageServices(html: string, route: string) {
   if (route !== "/services/" && route !== "/price/") return html;
 
-  return html.replace(
+  return linkExistingSectionHeadings(html, route).replace(
     /<div(\s+class=["'][^"']*\bservice-name\b[^"']*["'][^>]*)>([\s\S]*?)<\/div>/gi,
     (full, attrs: string, inner: string) => {
       if (/<a\b/i.test(inner)) return full;
