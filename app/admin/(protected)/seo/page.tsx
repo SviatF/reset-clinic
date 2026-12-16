@@ -177,9 +177,18 @@ export default async function AdminSeoPage({ searchParams }: Props) {
       </section>
 
       <section className="admin-section">
-        <div className="admin-section-header"><h2>SEO Opportunities</h2><span>позиції 4–20 · є попит, можна дотиснути</span></div>
+        <div className="admin-section-header"><h2>Пріоритетні SEO-напрями</h2><span>Косметологія → Дерматологія · статистика за посадковими URL</span></div>
+        <div className="admin-table-wrap"><table className="admin-table">
+          <thead><tr><th>Напрям</th><th>Період</th><th>Кліки</th><th>Покази</th><th>CTR</th><th>Позиція</th></tr></thead>
+          <tbody>{command.focusMetrics.flatMap((item) => item.windows.map((metric) => <tr key={item.focus + metric.days}><td><strong>{item.focus === "cosmetology" ? "1. Косметологія" : "2. Дерматологія"}</strong></td><td>{metric.days} днів<br/><span className="admin-kpi-note">{metric.startDate} — {metric.endDate}</span></td><td>{number(metric.clicks)}</td><td>{number(metric.impressions)}</td><td>{metric.impressions ? percent(metric.ctr) : "—"}</td><td>{metricPosition(metric.position)}</td></tr>))}</tbody>
+        </table></div>
+        <p className="admin-kpi-note">Дані за доступними рядками GSC, розподілені за URL. Загальна статистика сайту та історія інших напрямів збережені.</p>
+      </section>
+
+      <section className="admin-section">
+        <div className="admin-section-header"><h2>SEO Opportunities</h2><span>позиції 4–20 · від 5 показів · косметологія, потім дерматологія</span></div>
         <div className="admin-table-wrap">
-          {command.opportunities.length ? <table className="admin-table"><thead><tr><th>Query</th><th>Clicks</th><th>Impressions</th><th>CTR</th><th>Position</th><th>Priority</th></tr></thead><tbody>{command.opportunities.map((row) => <tr key={row.key}><td><strong>{row.key}</strong></td><td>{number(row.clicks)}</td><td>{number(row.impressions)}</td><td>{percent(row.ctr)}</td><td>{metricPosition(row.position)}</td><td><span className="admin-badge warn">{Math.round(row.opportunityScore)}</span></td></tr>)}</tbody></table> : <div className="admin-empty">Поки немає query opportunities з достатнім обсягом показів.</div>}
+          {command.opportunities.length ? <table className="admin-table"><thead><tr><th>Query</th><th>Напрям</th><th>Clicks</th><th>Impressions</th><th>CTR</th><th>Position</th><th>Priority</th></tr></thead><tbody>{command.opportunities.map((row) => <tr key={row.focus + ":" + row.key}><td><strong>{row.key}</strong></td><td>{row.focus === "cosmetology" ? "1. Косметологія" : "2. Дерматологія"}</td><td>{number(row.clicks)}</td><td>{number(row.impressions)}</td><td>{percent(row.ctr)}</td><td>{metricPosition(row.position)}</td><td><span className="admin-badge warn">{row.opportunityScore.toFixed(2)}</span></td></tr>)}</tbody></table> : <div className="admin-empty">Поки немає можливостей у пріоритетних напрямах за заданими порогами.</div>}
         </div>
       </section>
 
