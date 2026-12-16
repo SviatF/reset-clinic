@@ -1,6 +1,7 @@
 import type { GscRow, SeoPage } from "./admin-data";
 import { aggregateRows, shiftDate, seoFocusForPage } from "./seo-command-center";
 import { ALL_SEO_LANDINGS } from "./seo-page-resolver";
+import { protectionPath, type SeoProtection } from "./seo-protection";
 
 export type SearchIntent = "booking" | "price" | "procedure" | "symptom" | "information" | "comparison" | "brand" | "unknown";
 export type GrowthDirection = "cosmetology" | "dermatology";
@@ -44,13 +45,7 @@ const rules: { direction: GrowthDirection; path: string; query: RegExp; problem?
 ];
 const excluded = /трих|trich|trych|алопец|alopec|волосс|волос|hair loss|scalp|лупа|перхот|biopatid|біопат[іи]д|hydropeptide|нутриціолог|нутрициолог|дієтолог|академі|academy|курс.{0,12}косметолог/i;
 
-export function canonicalPath(value: string) {
-  try {
-    const url = new URL(value, "https://resetclinic.org");
-    if (!["resetclinic.org", "www.resetclinic.org"].includes(url.hostname)) return "";
-    return url.pathname.replace(/\/+$/, "") + "/";
-  } catch { return ""; }
-}
+export const canonicalPath = protectionPath;
 
 export function queryIntent(query: string): SearchIntent {
   const q = query.toLowerCase().trim();
@@ -65,7 +60,8 @@ export function queryIntent(query: string): SearchIntent {
   return "unknown";
 }
 
-export function buildIntentPlan(rows: GscRow[], pages: SeoPage[], endDate: string) {
+export function buildIntentPlan(rows: GscRow[], pages: SeoPage[], endDate: string, savedProtection: SeoProtection[] = []) {
+  const historical = new Map(savedProtection.map(item => [item.path, item]));
   const inventory = new Set(ALL_SEO_LANDINGS.map((p) => p.path));
   const pageIndex = new Map(pages.map((p) => [canonicalPath(p.path), p]));
   const recent = rows.filter((r) => r.date >= shiftDate(endDate, -89) && r.date <= endDate);
@@ -79,7 +75,7 @@ export function buildIntentPlan(rows: GscRow[], pages: SeoPage[], endDate: strin
     const q = (r.query || "").trim().toLowerCase();
     if (q) { const qr = byQuery.get(q) ?? []; qr.push(r); byQuery.set(q, qr); }
   }
-  const allPaths = new Set([...inventory, ...pageIndex.keys(), ...byPath.keys()]);
+  const allPaths = new Set([...inventory, ...pageIndex.keys(), ...byPath.keys(), ...historical.keys()]);
   const hasHistory = recent.some(r => r.date <= shiftDate(endDate, -80));
   const guards = [...allPaths].filter(Boolean).map((path) => {
     const source = byPath.get(path) ?? [];
@@ -88,10 +84,11 @@ export function buildIntentPlan(rows: GscRow[], pages: SeoPage[], endDate: strin
     const indexPass = /^(PASS|INDEXED)(?:\s*·|$)/i.test(inspected.trim()) && !/BLOCKED|NOINDEX/i.test(inspected);
     // A single click or observed top-ten appearance is enough to freeze a URL.
     const top10 = source.some((r) => r.impressions > 0 && r.position > 0 && r.position <= 10);
-    const protectedPage = metric.clicks > 0 || top10;
+    const saved = historical.get(path);
+    const protectedPage = !!saved || metric.clicks > 0 || top10;
     const direction = seoFocusForPage(path);
     const guard: Guard = protectedPage ? "protected" : !source.length || !hasHistory || !indexPass || !inventory.has(path) || direction === "maintenance" ? "review" : "candidate";
-    const reason = protectedPage ? (metric.clicks > 0 ? "Є органічні кліки за 90 днів" : "Є покази у ТОП-10 за 90 днів") : !source.length ? "Немає рядків GSC — не доказ відсутності трафіку" : !hasHistory ? "Недостатня історія GSC для рішення" : !indexPass ? "Індексацію не підтверджено" : direction === "maintenance" ? "Поза активним просуванням" : !inventory.has(path) ? "Не в реєстрі SEO-посадкових" : "Є дані, немає кліків і ТОП-10; потрібне погодження";
+    const reason = protectedPage ? (saved ? `Історичний захист · ${saved.evidence === "click" ? "органічний клік" : "ТОП-10"} · до ${saved.lastObserved}` : metric.clicks > 0 ? "Є органічні кліки за 90 днів" : "Є покази у ТОП-10 за 90 днів") : !source.length ? "Немає рядків GSC — не доказ відсутності трафіку" : !hasHistory ? "Недостатня історія GSC для рішення" : !indexPass ? "Індексацію не підтверджено" : direction === "maintenance" ? "Поза активним просуванням" : !inventory.has(path) ? "Не в реєстрі SEO-посадкових" : "Є дані, немає кліків і ТОП-10; потрібне погодження";
     return { path, direction, guard, reason, inspected, ...metric };
   });
   const guardMap = new Map(guards.map((p) => [p.path, p]));
@@ -112,7 +109,7 @@ export function buildIntentPlan(rows: GscRow[], pages: SeoPage[], endDate: strin
     const target = intent === "information" || intent === "comparison" || intent === "symptom"
       ? (rule.problem && rule.path.startsWith("/skin-problems/") && inventory.has(rule.path) ? rule.path : "")
       : inventory.has(rule.path) ? rule.path : "";
-    const involvedProtected = [...paths.map((p) => p.path), target].some((p) => guardMap.get(p)?.guard === "protected");
+    const involvedProtected = [...source.map((r) => canonicalPath(r.page)), target].some((p) => guardMap.get(p)?.guard === "protected");
     const overlap = paths.filter((p) => p.impressions >= 2).length > 1;
     const targetGuard = guardMap.get(target)?.guard;
     const action = involvedProtected ? "Захистити — не змінювати" : overlap ? "Перевірити перетин URL" : !target ? "Уточнити інтент / URL" : current !== target ? "Перевірити відповідність URL" : targetGuard !== "candidate" ? "Перевірити індексацію та дані" : "Підготувати зміни на погодження";
