@@ -14,6 +14,7 @@ import {
 import type { SeoMarketStatus } from "../../../../lib/seo-market-map";
 import { isSeoTelegramConfigured } from "../../../../lib/seo-telegram";
 import { buildIntentPlan, INTENT_LABELS } from "../../../../lib/seo-intent-plan";
+import { getSeoProtection } from "../../../../lib/seo-protection";
 
 type Props = {
   searchParams: Promise<{
@@ -96,13 +97,14 @@ function metricCard(label: string, metric: SeoMetric, delta: { clicks: number | 
 export default async function AdminSeoPage({ searchParams }: Props) {
   await requireAdmin();
   const params = await searchParams;
-  const [pages, gsc, automation] = await Promise.all([
+  const [pages, gsc, automation, savedProtection] = await Promise.all([
     getSeoPages(),
-    getGscRows(50000),
+    getGscRows(1000000),
     getSeoAutomationState(),
+    getSeoProtection(),
   ]);
   const command = buildSeoCommandCenter(gsc);
-  const intentPlan = buildIntentPlan(gsc, pages, command.latestAvailableDate ?? command.requestedDate);
+  const intentPlan = buildIntentPlan(gsc, pages, command.latestAvailableDate ?? command.requestedDate, savedProtection);
   const protectedPaths = new Set(intentPlan.guards.filter(p => p.guard === "protected").map(p => p.path));
   const candidatePaths = new Set(intentPlan.guards.filter(p => p.guard === "candidate").map(p => p.path));
   const intentPageCount = Math.max(1, Math.ceil(intentPlan.queries.length / 50));
@@ -196,7 +198,7 @@ export default async function AdminSeoPage({ searchParams }: Props) {
       <section className="admin-section" id="intent-plan">
         <div className="admin-section-header"><h2>Семантичне ядро за інтентами</h2><span>Косметологія → Дерматологія</span></div>
         <div className="admin-grid">
-          <div className="admin-card"><div className="admin-label">Захищені URL</div><div className="admin-metric">{protectedPaths.size}</div><div className="admin-kpi-note">Є кліки або покази в ТОП-10 за доступні 90 днів</div></div>
+          <div className="admin-card"><div className="admin-label">Захищені URL</div><div className="admin-metric">{protectedPaths.size}</div><div className="admin-kpi-note">Історичні кліки або покази в ТОП-10; захист не спливає через 90 днів</div></div>
           <div className="admin-card"><div className="admin-label">Кандидати на погодження</div><div className="admin-metric">{candidatePaths.size}</div><div className="admin-kpi-note">Без автоматичного редагування</div></div>
           <div className="admin-card"><div className="admin-label">Потребують перевірки</div><div className="admin-metric">{intentPlan.guards.filter(p => p.guard === "review").length}</div><div className="admin-kpi-note">Включно з URL без даних та поза пріоритетом</div></div>
           <div className="admin-card"><div className="admin-label">Запити до опрацювання</div><div className="admin-metric">{intentPlan.workQueue.length}</div><div className="admin-kpi-note">Лише після погодження</div></div>
