@@ -14,17 +14,18 @@ const labels: Record<SearchIntent, string> = {
 export const INTENT_LABELS = labels;
 
 // Planning only: these rules never write public metadata or change indexability.
-const rules: { direction: GrowthDirection; path: string; query: RegExp; problem?: boolean }[] = [
+const rules: { direction: GrowthDirection; path: string; query: RegExp; problem?: boolean; label?: string }[] = [
   { direction: "cosmetology", path: "/cosmetology/injection/biorevitalization/", query: /біоревітал|биоревитал|biorevital/i },
   { direction: "cosmetology", path: "/cosmetology/injection/botulinum-therapy/", query: /ботокс|ботул|botox|botulin/i },
   { direction: "cosmetology", path: "/cosmetology/injection/lip-contouring/", query: /збільшенн.{0,8}губ|увеличен.{0,8}губ|контурн.{0,15}губ|філер.{0,10}губ/i },
   { direction: "cosmetology", path: "/cosmetology/injection/face-contouring/", query: /контурн.{0,15}(облич|лиц)/i },
   { direction: "cosmetology", path: "/cosmetology/injection/polynucleotides/", query: /полінуклеот|полинуклеот/i },
+  { direction: "cosmetology", path: "/cosmetology/hardware/needle-free-mesotherapy/", query: /безін[’ʼ\']?єкційн.{0,15}мезотерап|pluvia/i },
   { direction: "cosmetology", path: "/cosmetology/injection/mesotherapy/", query: /мезотерап/i },
   { direction: "cosmetology", path: "/cosmetology/hardware/microneedle-rf/", query: /мікроголков.{0,12}rf|микроигольчат|rf[ -]?(ліфт|лифт)|rf lifting/i },
   { direction: "cosmetology", path: "/cosmetology/hardware/ipl/", query: /\bipl\b|фототерап/i },
   { direction: "cosmetology", path: "/cosmetology/hardware/led-therapy/", query: /\bled\b/i },
-  { direction: "cosmetology", path: "/cosmetology/hardware/aquapure/", query: /aquapure/i },
+  { direction: "cosmetology", path: "/cosmetology/hardware/aquapure/", query: /aquapure|aqua[ -]?pure|комбінован.{0,10}чистк.{0,12}облич|чистк.{0,12}облич|чистк.{0,12}лиц/i },
   { direction: "cosmetology", path: "/cosmetology/hardware/skin-diagnostics/", query: /діагностик.{0,12}шкір/i },
   { direction: "cosmetology", path: "/skin-problems/uneven-skin-tone/", query: /нерівн.{0,5}тон|вирівнят.{0,8}тон/i, problem: true },
   { direction: "cosmetology", path: "/skin-problems/uneven-skin-texture/", query: /нерівн.{0,5}рельєф|вирівнят.{0,8}рельєф/i, problem: true },
@@ -43,6 +44,31 @@ const rules: { direction: GrowthDirection; path: string; query: RegExp; problem?
   { direction: "dermatology", path: "/dermatology/dermatitis/", query: /дерматит/i, problem: true },
   { direction: "dermatology", path: "/dermatology/dermatologist-lviv/", query: /дерматолог|dermatolog/i },
 ];
+// Offered in the clinic price list, but do not invent a canonical landing.
+// Every possible new landing requires service, SERP and cannibalization review.
+const coverageGaps = [
+  { label: "Колагеностимуляція / полімолочна кислота", query: /колагеностимул|полімолочн|полимолочн|lenisna|juvelook/i },
+  { label: "Пілінг обличчя", query: /пілінг|пилинг|peeling/i },
+  { label: "Мікротокова терапія", query: /мікроток|микроток/i },
+  { label: "Неінвазивний RF-ліфтинг", query: /неінвазивн.{0,15}rf|неинвазивн.{0,15}rf/i },
+  { label: "Плазмотерапія", query: /плазмотерап|плазмоліфт|плазмолифт/i },
+  { label: "Ферментотерапія", query: /ферментотерап/i },
+] as const;
+export type LocalScope = "lviv" | "implicit" | "support" | "outside";
+export const LOCAL_SCOPE_LABELS: Record<LocalScope,string> = {
+  lviv: "Львів / локальна послуга", implicit: "Гео не зазначено — перевірити",
+  support: "Допоміжний інтент", outside: "Поза локальним просуванням",
+};
+const localLviv = /львів|львов|львові|lviv|lvov|lwów|lwow|кульпарківськ|кульпарковск/i;
+const otherCity = /київ|києв|киев|kyiv|kiev|одес|odesa|харків|харьков|kharkiv|дніпр|днепр|dnipro|терноп|івано[ -]?франків|ивано[ -]?франков|ужгород|луцьк|луцк|рівне|ровно|чернівц|черновц|варшав|warsaw|краків|kraków|krakow/i;
+const nonVisit = /онлайн[ -]?(консультац|прийом)|консультац.{0,15}онлайн|дистанційн|дистанцион|в домашніх умовах|в домашних условиях|купити|купить|доставка|оптом|ваканс|навчання|обучение|курс.{0,15}косметолог/i;
+
+function scopeForQuery(query: string, intent: SearchIntent): LocalScope {
+  if (otherCity.test(query) || nonVisit.test(query)) return "outside";
+  if (intent === "information" || intent === "comparison" || intent === "symptom") return "support";
+  return localLviv.test(query) ? "lviv" : "implicit";
+}
+
 const excluded = /трих|trich|trych|алопец|alopec|волосс|волос|hair loss|scalp|лупа|перхот|biopatid|біопат[іи]д|hydropeptide|нутриціолог|нутрициолог|дієтолог|академі|academy|курс.{0,12}косметолог/i;
 
 export const canonicalPath = protectionPath;
@@ -56,7 +82,9 @@ export function queryIntent(query: string): SearchIntent {
   if (/запис|записат|консультац|прийом|прием|записаться|клінік|клиник/.test(q)) return "booking";
   if (/причин|симптом|як позбути|як лікуват|що робити|чому|як вирівняти/.test(q)) return "symptom";
   const rule = rules.find((r) => r.query.test(q));
-  if (rule) return rule.problem && !/львів|львов|lviv|лікуван|лечен/.test(q) ? "symptom" : "procedure";
+  if (rule && (rule.path === "/cosmetology/" || rule.path === "/dermatology/dermatologist-lviv/")) return "booking";
+  if (rule) return rule.problem && !localLviv.test(q) && !/лікуван|лечен/.test(q) ? "symptom" : "procedure";
+  if (coverageGaps.some(r => r.query.test(q))) return "procedure";
   return "unknown";
 }
 
@@ -96,8 +124,11 @@ export function buildIntentPlan(rows: GscRow[], pages: SeoPage[], endDate: strin
     if (excluded.test(query)) return [];
     const intent = queryIntent(query);
     if (intent === "brand" || intent === "unknown") return [];
-    const rule = rules.find((r) => r.query.test(query));
+    const gap = coverageGaps.find(r => r.query.test(query));
+    const rule = gap ? { direction: "cosmetology" as const, path: "", problem: false } : rules.find((r) => r.query.test(query));
     if (!rule) return [];
+    const scope = scopeForQuery(query, intent);
+    if (scope === "outside") return [];
     const recentRows = source.filter((r) => r.date >= shiftDate(endDate, -27));
     const metric = aggregateRows(recentRows);
     if (!metric.impressions) return [];
@@ -106,22 +137,22 @@ export function buildIntentPlan(rows: GscRow[], pages: SeoPage[], endDate: strin
     })).sort((a,b) => b.clicks-a.clicks || b.impressions-a.impressions);
     const current = paths[0]?.path ?? "";
     // An informational query must not automatically be assigned a commercial page.
-    const target = intent === "information" || intent === "comparison" || intent === "symptom"
-      ? (rule.problem && rule.path.startsWith("/skin-problems/") && inventory.has(rule.path) ? rule.path : "")
-      : inventory.has(rule.path) ? rule.path : "";
+    const target = scope === "support"
+      ? (intent === "symptom" && rule.path.startsWith("/skin-problems/") && inventory.has(rule.path) ? rule.path : "")
+      : !rule.path.startsWith("/skin-problems/") && inventory.has(rule.path) ? rule.path : "";
     const involvedProtected = [...source.map((r) => canonicalPath(r.page)), target].some((p) => guardMap.get(p)?.guard === "protected");
     const overlap = paths.filter((p) => p.impressions >= 2).length > 1;
     const targetGuard = guardMap.get(target)?.guard;
-    const action = involvedProtected ? "Захистити — не змінювати" : overlap ? "Перевірити перетин URL" : !target ? "Уточнити інтент / URL" : current !== target ? "Перевірити відповідність URL" : targetGuard !== "candidate" ? "Перевірити індексацію та дані" : "Підготувати зміни на погодження";
-    return [{ query, direction: rule.direction, intent, current, target, paths, overlap, protected: involvedProtected, action, ...metric }];
-  }).sort((a,b) => Number(a.direction !== "cosmetology") - Number(b.direction !== "cosmetology") || b.impressions-a.impressions);
+    const action = involvedProtected ? "Захистити — не змінювати" : overlap ? "Перевірити перетин URL" : scope === "support" ? "Допоміжний контент — ручна перевірка" : scope === "implicit" ? "Перевірити локальний намір" : gap ? "Перевірити покриття послуги" : !target ? "Уточнити інтент / URL" : current !== target ? "Перевірити відповідність URL" : targetGuard !== "candidate" ? "Перевірити індексацію та дані" : "Підготувати зміни на погодження";
+    return [{ query, direction: rule.direction, intent, scope, current, target, paths, overlap, protected: involvedProtected, action, ...metric }];
+  }).sort((a,b) => Number(a.direction !== "cosmetology") - Number(b.direction !== "cosmetology") || (["lviv","implicit","support","outside"].indexOf(a.scope) - ["lviv","implicit","support","outside"].indexOf(b.scope)) || b.impressions-a.impressions);
   const workQueue = queries.filter((q) => q.action === "Підготувати зміни на погодження");
   const intentMetrics = (["cosmetology","dermatology"] as const).flatMap(direction =>
     (Object.keys(labels) as SearchIntent[]).filter(intent => intent !== "brand" && intent !== "unknown").map(intent => {
-      const group = queries.filter(q => q.direction === direction && q.intent === intent);
+      const group = queries.filter(q => q.direction === direction && q.intent === intent && q.scope === "lviv");
       const impressions = group.reduce((s,q)=>s+q.impressions,0);
       const clicks = group.reduce((s,q)=>s+q.clicks,0);
       return { direction, intent, queries: group.length, clicks, impressions, ctr: impressions ? clicks/impressions : 0 };
     }));
-  return { guards, queries, workQueue, intentMetrics, availableDates: new Set(last28.map(r=>r.date)).size, seedMap: rules.filter(r=>inventory.has(r.path)).map(r=>({direction:r.direction,path:r.path,problem:!!r.problem,title:ALL_SEO_LANDINGS.find(p=>p.path===r.path)?.h1 ?? r.path})) };
+  return { guards, queries, workQueue, intentMetrics, coverageGaps: coverageGaps.map(g=>g.label), availableDates: new Set(last28.map(r=>r.date)).size, seedMap: rules.filter(r=>inventory.has(r.path)).map(r=>({direction:r.direction,path:r.path,problem:!!r.problem,title:ALL_SEO_LANDINGS.find(p=>p.path===r.path)?.h1 ?? r.path})) };
 }
