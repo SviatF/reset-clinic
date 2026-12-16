@@ -13,7 +13,7 @@ import {
 } from "../../../../lib/seo-market-master";
 import type { SeoMarketStatus } from "../../../../lib/seo-market-map";
 import { isSeoTelegramConfigured } from "../../../../lib/seo-telegram";
-import { buildIntentPlan, INTENT_LABELS } from "../../../../lib/seo-intent-plan";
+import { buildIntentPlan, INTENT_LABELS, LOCAL_SCOPE_LABELS } from "../../../../lib/seo-intent-plan";
 import { getSeoProtection } from "../../../../lib/seo-protection";
 
 type Props = {
@@ -26,6 +26,7 @@ type Props = {
     indexed?: string;
     error?: string;
     intentPage?: string;
+    scope?: string;
   }>;
 };
 
@@ -107,7 +108,9 @@ export default async function AdminSeoPage({ searchParams }: Props) {
   const intentPlan = buildIntentPlan(gsc, pages, command.latestAvailableDate ?? command.requestedDate, savedProtection);
   const protectedPaths = new Set(intentPlan.guards.filter(p => p.guard === "protected").map(p => p.path));
   const candidatePaths = new Set(intentPlan.guards.filter(p => p.guard === "candidate").map(p => p.path));
-  const intentPageCount = Math.max(1, Math.ceil(intentPlan.queries.length / 50));
+  const scope = params.scope === "implicit" || params.scope === "support" || params.scope === "all" ? params.scope : "lviv";
+  const visibleQueries = scope === "all" ? intentPlan.queries : intentPlan.queries.filter(row => row.scope === scope);
+  const intentPageCount = Math.max(1, Math.ceil(visibleQueries.length / 50));
   const requestedIntentPage = Number(params.intentPage || 1);
   const intentPage = Math.min(intentPageCount, Math.max(1, Number.isFinite(requestedIntentPage) ? Math.floor(requestedIntentPage) : 1));
   const score = averageSeoScore(pages);
@@ -196,7 +199,7 @@ export default async function AdminSeoPage({ searchParams }: Props) {
       </section>
 
       <section className="admin-section" id="intent-plan">
-        <div className="admin-section-header"><h2>Семантичне ядро за інтентами</h2><span>Косметологія → Дерматологія</span></div>
+        <div className="admin-section-header"><h2>Семантичне ядро · очні послуги у Львові</h2><span>Косметологія → Дерматологія</span></div>
         <div className="admin-grid">
           <div className="admin-card"><div className="admin-label">Захищені URL</div><div className="admin-metric">{protectedPaths.size}</div><div className="admin-kpi-note">Історичні кліки або покази в ТОП-10; захист не спливає через 90 днів</div></div>
           <div className="admin-card"><div className="admin-label">Кандидати на погодження</div><div className="admin-metric">{candidatePaths.size}</div><div className="admin-kpi-note">Без автоматичного редагування</div></div>
@@ -207,6 +210,9 @@ export default async function AdminSeoPage({ searchParams }: Props) {
         <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Напрям</th><th>Інтент</th><th>Запити</th><th>Покази</th><th>Кліки</th><th>CTR</th></tr></thead><tbody>
           {intentPlan.intentMetrics.map(row => <tr key={row.direction+row.intent}><td>{row.direction === "cosmetology" ? "1. Косметологія" : "2. Дерматологія"}</td><td>{INTENT_LABELS[row.intent]}</td><td>{row.queries}</td><td>{number(row.impressions)}</td><td>{number(row.clicks)}</td><td>{row.impressions ? percent(row.ctr) : "—"}</td></tr>)}
         </tbody></table></div>
+        <div className="admin-section-header"><h2>Об’єднані локальні кластери</h2><span>Реальні запити з явним гео Львів · 28 днів</span></div>
+        <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Послуга / кластер</th><th>Цільовий URL</th><th>Варіанти запитів</th><th>Кліки / покази</th><th>Статус</th></tr></thead><tbody>{intentPlan.localClusters.map(row => <tr key={row.cluster}><td><strong>{row.cluster}</strong><br/><span className="admin-kpi-note">{row.direction === "cosmetology" ? "1. Косметологія" : "2. Дерматологія"}</span></td><td>{row.target || "Перевірити покриття"}</td><td>{row.queries}</td><td>{number(row.clicks)} / {number(row.impressions)}</td><td>{row.protected ? "Захищено" : "Ручна перевірка"}</td></tr>)}</tbody></table></div>
+        <details className="admin-card admin-section"><summary>Послуги для перевірки SEO-покриття</summary><p className="admin-kpi-note">Не є списком до автоматичної публікації; перевірити фактичні посадкові, послуги та перетин інтентів.</p><ul>{intentPlan.coverageGaps.map(label => <li key={label}>{label}</li>)}</ul></details>
         <details className="admin-card admin-section"><summary>Карта цільових посадкових ({intentPlan.seedMap.length})</summary><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Напрям</th><th>Тема / URL</th><th>Тип</th></tr></thead><tbody>{intentPlan.seedMap.map(row => <tr key={row.path}><td>{row.direction === "cosmetology" ? "Косметологія" : "Дерматологія"}</td><td><a href={row.path}>{row.title}</a><br/><span className="admin-code">{row.path}</span></td><td>{row.problem ? "Проблема / симптом" : "Послуга / консультація"}</td></tr>)}</tbody></table></div></details>
         <details className="admin-card admin-section"><summary>Реєстр захищених URL ({protectedPaths.size})</summary><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>URL</th><th>Кліки · 90 днів</th><th>Покази</th><th>Причина захисту</th></tr></thead><tbody>{intentPlan.guards.filter(p => p.guard === "protected").sort((a,b)=>b.clicks-a.clicks || b.impressions-a.impressions).map(row => <tr key={row.path}><td><a href={row.path}>{row.path}</a></td><td>{number(row.clicks)}</td><td>{number(row.impressions)}</td><td>{row.reason}</td></tr>)}</tbody></table></div></details>
         <details className="admin-card admin-section"><summary>Нові, слабкі та неперевірені URL ({intentPlan.guards.filter(p => p.guard !== "protected").length})</summary><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>URL</th><th>Індексація</th><th>Статус</th><th>Причина</th></tr></thead><tbody>{intentPlan.guards.filter(p => p.guard !== "protected").map(row => <tr key={row.path}><td><a href={row.path}>{row.path}</a></td><td>{row.inspected || "Не перевірено"}</td><td>{row.guard === "candidate" ? "На погодження" : "Перевірити"}</td><td>{row.reason}</td></tr>)}</tbody></table></div></details>
@@ -214,10 +220,11 @@ export default async function AdminSeoPage({ searchParams }: Props) {
 
       <section className="admin-section">
         <div className="admin-section-header"><h2>SEO Opportunities · за інтентами</h2><span>Реальні запити GSC · 28 днів</span></div>
+        <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:12}}>{(["lviv","implicit","support","all"] as const).map(item => <a key={item} className="admin-btn" aria-current={scope===item?"page":undefined} href={`?scope=${item}#intent-plan`}>{item==="all"?"Усі тематичні":LOCAL_SCOPE_LABELS[item]} ({intentPlan.queries.filter(row=>item==="all"||row.scope===item).length})</a>)}</div>
         <div className="admin-table-wrap">
-          {intentPlan.queries.length ? <table className="admin-table"><thead><tr><th>Запит / напрям</th><th>Інтент</th><th>Фактичний URL</th><th>Можливий цільовий URL</th><th>Кліки / покази</th><th>Позиція</th><th>Рішення</th></tr></thead><tbody>{intentPlan.queries.slice((intentPage-1)*50,intentPage*50).map(row => <tr key={row.query}><td><strong>{row.query}</strong><br/><span className="admin-kpi-note">{row.direction === "cosmetology" ? "1. Косметологія" : "2. Дерматологія"}</span></td><td>{INTENT_LABELS[row.intent]}</td><td className="admin-code">{row.current || "—"}{row.overlap ? <details><summary>Перетин URL</summary>{row.paths.map(p=><div key={p.path}>{p.path} · {number(p.impressions)} пок.</div>)}</details> : null}</td><td className="admin-code">{row.target || "Потребує уточнення"}</td><td>{number(row.clicks)} / {number(row.impressions)}</td><td>{metricPosition(row.position)}</td><td><span className={`admin-badge ${row.protected ? "good" : "warn"}`}>{row.action}</span></td></tr>)}</tbody></table> : <div className="admin-empty">Немає доступних тематичних запитів. Синхронізуйте GSC; не змінюйте сторінки навмання.</div>}
+          {visibleQueries.length ? <table className="admin-table"><thead><tr><th>Запит / напрям</th><th>Інтент</th><th>Фактичний URL</th><th>Можливий цільовий URL</th><th>Кліки / покази</th><th>Позиція</th><th>Рішення</th></tr></thead><tbody>{visibleQueries.slice((intentPage-1)*50,intentPage*50).map(row => <tr key={row.query}><td><strong>{row.query}</strong><br/><span className="admin-kpi-note">{row.direction === "cosmetology" ? "1. Косметологія" : "2. Дерматологія"}</span></td><td>{INTENT_LABELS[row.intent]}<br/><span className="admin-kpi-note">{LOCAL_SCOPE_LABELS[row.scope]}</span></td><td className="admin-code">{row.current || "—"}{row.overlap ? <details><summary>Перетин URL</summary>{row.paths.map(p=><div key={p.path}>{p.path} · {number(p.impressions)} пок.</div>)}</details> : null}</td><td className="admin-code">{row.target || "Потребує уточнення"}</td><td>{number(row.clicks)} / {number(row.impressions)}</td><td>{metricPosition(row.position)}</td><td><span className={`admin-badge ${row.protected ? "good" : "warn"}`}>{row.action}</span></td></tr>)}</tbody></table> : <div className="admin-empty">Немає доступних тематичних запитів. Синхронізуйте GSC; не змінюйте сторінки навмання.</div>}
         </div>
-        {intentPageCount > 1 ? <div style={{display:"flex",gap:12,alignItems:"center"}}>{intentPage > 1 ? <a className="admin-btn" href={`?intentPage=${intentPage-1}#intent-plan`}>Попередня</a> : null}<span>{intentPage} / {intentPageCount}</span>{intentPage < intentPageCount ? <a className="admin-btn" href={`?intentPage=${intentPage+1}#intent-plan`}>Наступна</a> : null}</div> : null}
+        {intentPageCount > 1 ? <div style={{display:"flex",gap:12,alignItems:"center"}}>{intentPage > 1 ? <a className="admin-btn" href={`?scope=${scope}&intentPage=${intentPage-1}#intent-plan`}>Попередня</a> : null}<span>{intentPage} / {intentPageCount}</span>{intentPage < intentPageCount ? <a className="admin-btn" href={`?scope=${scope}&intentPage=${intentPage+1}#intent-plan`}>Наступна</a> : null}</div> : null}
       </section>
 
       <section className="admin-two-col admin-section">
