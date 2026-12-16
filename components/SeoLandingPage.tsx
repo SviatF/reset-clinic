@@ -148,6 +148,7 @@ function SiteFooter() {
           <Link href="/price/">Ціни</Link>
           <Link href="/blog/">Блог</Link>
           <Link href="/contacts/">Контакти</Link>
+          <a href="https://www.instagram.com/reset.clinic.lviv/" target="_blank" rel="noopener noreferrer">Instagram</a>
         </div>
       </div>
     </footer>
