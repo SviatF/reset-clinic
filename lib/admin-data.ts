@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { SEO_BY_ROUTE } from "./seo";
+import { ALL_SEO_LANDINGS } from "./seo-page-resolver";
+import { isSeoLandingIndexable } from "./seo-compliance";
 import { listJson, putJson, readJson } from "./admin-store";
 import { BLOG_CATEGORIES, BLOG_CATEGORY_MIN_INDEXABLE_POSTS, blogCategoryPath } from "./blog-categories";
 
@@ -279,6 +281,26 @@ export async function getSeoPages() {
     indexed_status: indexing[path]?.status ?? null,
     last_audited_at: audit[path]?.auditedAt ?? null,
   }));
+
+  // Include all published code-defined SEO landings in admin inventory.
+  // This does not modify their content, robots policy or public routes.
+  for (const landing of ALL_SEO_LANDINGS) {
+    const path = landing.path;
+    if (pages.some(page => page.path === path)) continue;
+    pages.push({
+      id: path, path,
+      page_type: landing.type,
+      status: "published",
+      primary_keyword: null,
+      title: landing.title,
+      description: landing.description,
+      h1: audit[path]?.h1 ?? landing.h1,
+      indexable: isSeoLandingIndexable(landing),
+      seo_score: audit[path]?.score ?? 0,
+      indexed_status: indexing[path]?.status ?? null,
+      last_audited_at: audit[path]?.auditedAt ?? null,
+    });
+  }
 
   const blogPath = "/blog/";
   pages.push({
