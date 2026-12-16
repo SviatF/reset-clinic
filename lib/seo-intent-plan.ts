@@ -53,13 +53,14 @@ const coverageGaps = [
   { label: "Неінвазивний RF-ліфтинг", query: /неінвазивн.{0,15}rf|неинвазивн.{0,15}rf/i },
   { label: "Плазмотерапія", query: /плазмотерап|плазмоліфт|плазмолифт/i },
   { label: "Ферментотерапія", query: /ферментотерап/i },
+  { label: "Професійний догляд HydroPeptide", query: /hydropeptide.{0,20}(догляд|процедур|чистк|hydra glow)|(?:догляд|процедур|hydra glow).{0,20}hydropeptide/i },
 ] as const;
 export type LocalScope = "lviv" | "implicit" | "support" | "outside";
 export const LOCAL_SCOPE_LABELS: Record<LocalScope,string> = {
   lviv: "Львів / локальна послуга", implicit: "Гео не зазначено — перевірити",
   support: "Допоміжний інтент", outside: "Поза локальним просуванням",
 };
-const localLviv = /львів|львов|львові|lviv|lvov|lwów|lwow|кульпарківськ|кульпарковск/i;
+const localLviv = /львів|львов|львов[ае]|львові|львова|львову|lviv|lvov|lwów|lwow|кульпарківськ|кульпарковск/i;
 const otherCity = /київ|києв|киев|kyiv|kiev|одес|odesa|харків|харьков|kharkiv|дніпр|днепр|dnipro|терноп|івано[ -]?франків|ивано[ -]?франков|ужгород|луцьк|луцк|рівне|ровно|чернівц|черновц|варшав|warsaw|краків|kraków|krakow/i;
 const nonVisit = /онлайн[ -]?(консультац|прийом)|консультац.{0,15}онлайн|дистанційн|дистанцион|в домашніх умовах|в домашних условиях|купити|купить|доставка|оптом|ваканс|навчання|обучение|курс.{0,15}косметолог/i;
 
@@ -69,13 +70,13 @@ function scopeForQuery(query: string, intent: SearchIntent): LocalScope {
   return localLviv.test(query) ? "lviv" : "implicit";
 }
 
-const excluded = /трих|trich|trych|алопец|alopec|волосс|волос|hair loss|scalp|лупа|перхот|biopatid|біопат[іи]д|hydropeptide|нутриціолог|нутрициолог|дієтолог|академі|academy|курс.{0,12}косметолог/i;
+const excluded = /трих|trich|trych|алопец|alopec|волосс|волос|hair loss|scalp|лупа|перхот|biopatid|біопат[іи]д|нутриціолог|нутрициолог|дієтолог|академі|academy|курс.{0,12}косметолог/i;
 
 export const canonicalPath = protectionPath;
 
 export function queryIntent(query: string): SearchIntent {
   const q = query.toLowerCase().trim();
-  if (/^(reset|ресет|reset clinic|ресет клініка)( львів)?$|кульпарківськ|кульпарковск/.test(q)) return "brand";
+  if (/^(reset|ресет|reset clinic|ресет клініка)( львів)?$|^(?:вул\.?\s*)?кульпарківськ[^ ]*(?:\s+93(?:\/2)?)?$/.test(q)) return "brand";
   if (/чи краще|що краще|відмін|різниц|порівня|\bvs\b|или|або/.test(q)) return "comparison";
   if (/що таке|що це|як (працює|проходить|роблять|підготуват)|скільки триває|протипоказ|після процедури|побічн|як часто|чи можна/.test(q)) return "information";
   if (/ціна|ціни|вартіст|вартість|коштує|прайс|цена|стоимост|cena/.test(q)) return "price";
@@ -136,6 +137,7 @@ export function buildIntentPlan(rows: GscRow[], pages: SeoPage[], endDate: strin
       path, ...aggregateRows(recentRows.filter((r) => canonicalPath(r.page) === path)),
     })).sort((a,b) => b.clicks-a.clicks || b.impressions-a.impressions);
     const current = paths[0]?.path ?? "";
+    const cluster = gap?.label ?? ALL_SEO_LANDINGS.find(p => p.path === rule.path)?.h1 ?? rule.path;
     // An informational query must not automatically be assigned a commercial page.
     const target = scope === "support"
       ? (intent === "symptom" && rule.path.startsWith("/skin-problems/") && inventory.has(rule.path) ? rule.path : "")
@@ -144,9 +146,15 @@ export function buildIntentPlan(rows: GscRow[], pages: SeoPage[], endDate: strin
     const overlap = paths.filter((p) => p.impressions >= 2).length > 1;
     const targetGuard = guardMap.get(target)?.guard;
     const action = involvedProtected ? "Захистити — не змінювати" : overlap ? "Перевірити перетин URL" : scope === "support" ? "Допоміжний контент — ручна перевірка" : scope === "implicit" ? "Перевірити локальний намір" : gap ? "Перевірити покриття послуги" : !target ? "Уточнити інтент / URL" : current !== target ? "Перевірити відповідність URL" : targetGuard !== "candidate" ? "Перевірити індексацію та дані" : "Підготувати зміни на погодження";
-    return [{ query, direction: rule.direction, intent, scope, current, target, paths, overlap, protected: involvedProtected, action, ...metric }];
+    return [{ query, direction: rule.direction, intent, scope, cluster, current, target, paths, overlap, protected: involvedProtected, action, ...metric }];
   }).sort((a,b) => Number(a.direction !== "cosmetology") - Number(b.direction !== "cosmetology") || (["lviv","implicit","support","outside"].indexOf(a.scope) - ["lviv","implicit","support","outside"].indexOf(b.scope)) || b.impressions-a.impressions);
-  const workQueue = queries.filter((q) => q.action === "Підготувати зміни на погодження");
+  const workQueue = queries.filter((q) => q.scope === "lviv" && q.action === "Підготувати зміни на погодження");
+  const localClusters = [...new Set(queries.filter(q => q.scope === "lviv").map(q => q.cluster))].map(cluster => {
+    const group = queries.filter(q => q.scope === "lviv" && q.cluster === cluster);
+    const impressions = group.reduce((sum,q) => sum + q.impressions,0);
+    const clicks = group.reduce((sum,q) => sum + q.clicks,0);
+    return { cluster, direction: group[0].direction, target: group.find(q => q.target)?.target ?? "", queries: group.length, impressions, clicks, protected: group.some(q => q.protected) };
+  }).sort((a,b) => Number(a.direction !== "cosmetology")-Number(b.direction !== "cosmetology") || b.impressions-a.impressions);
   const intentMetrics = (["cosmetology","dermatology"] as const).flatMap(direction =>
     (Object.keys(labels) as SearchIntent[]).filter(intent => intent !== "brand" && intent !== "unknown").map(intent => {
       const group = queries.filter(q => q.direction === direction && q.intent === intent && q.scope === "lviv");
@@ -154,5 +162,5 @@ export function buildIntentPlan(rows: GscRow[], pages: SeoPage[], endDate: strin
       const clicks = group.reduce((s,q)=>s+q.clicks,0);
       return { direction, intent, queries: group.length, clicks, impressions, ctr: impressions ? clicks/impressions : 0 };
     }));
-  return { guards, queries, workQueue, intentMetrics, coverageGaps: coverageGaps.map(g=>g.label), availableDates: new Set(last28.map(r=>r.date)).size, seedMap: rules.filter(r=>inventory.has(r.path)).map(r=>({direction:r.direction,path:r.path,problem:!!r.problem,title:ALL_SEO_LANDINGS.find(p=>p.path===r.path)?.h1 ?? r.path})) };
+  return { guards, queries, workQueue, intentMetrics, localClusters, coverageGaps: coverageGaps.map(g=>g.label), availableDates: new Set(last28.map(r=>r.date)).size, seedMap: rules.filter(r=>inventory.has(r.path)).map(r=>({direction:r.direction,path:r.path,problem:!!r.problem,title:ALL_SEO_LANDINGS.find(p=>p.path===r.path)?.h1 ?? r.path})) };
 }
