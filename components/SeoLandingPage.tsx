@@ -34,6 +34,10 @@ function directChildren(landing: SeoLanding) {
     if (candidate.path === landing.path || !candidate.path.startsWith(landing.path)) return false;
     const remainder = candidate.path.slice(landing.path.length).replace(/\/$/, "");
     return remainder.length > 0 && !remainder.includes("/");
+  }).sort((a, b) => {
+    // Retain all existing links, but place non-focus hair/scalp topics last.
+    const maintenance = (path: string) => /(?:trich|hair-|scalp|alopecia|dandruff)/i.test(path) ? 1 : 0;
+    return maintenance(a.path) - maintenance(b.path);
   });
 }
 
