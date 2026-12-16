@@ -80,17 +80,18 @@ export function buildIntentPlan(rows: GscRow[], pages: SeoPage[], endDate: strin
     if (q) { const qr = byQuery.get(q) ?? []; qr.push(r); byQuery.set(q, qr); }
   }
   const allPaths = new Set([...inventory, ...pageIndex.keys(), ...byPath.keys()]);
+  const hasHistory = recent.some(r => r.date <= shiftDate(endDate, -80));
   const guards = [...allPaths].filter(Boolean).map((path) => {
     const source = byPath.get(path) ?? [];
     const metric = aggregateRows(source);
     const inspected = pageIndex.get(path)?.indexed_status ?? "";
-    const indexPass = /^(PASS|INDEXED)$/i.test(inspected.trim());
+    const indexPass = /^(PASS|INDEXED)(?:\s*·|$)/i.test(inspected.trim()) && !/BLOCKED|NOINDEX/i.test(inspected);
     // A single click or observed top-ten appearance is enough to freeze a URL.
     const top10 = source.some((r) => r.impressions > 0 && r.position > 0 && r.position <= 10);
     const protectedPage = metric.clicks > 0 || top10;
     const direction = seoFocusForPage(path);
-    const guard: Guard = protectedPage ? "protected" : !source.length || !indexPass || !inventory.has(path) || direction === "maintenance" ? "review" : "candidate";
-    const reason = protectedPage ? (metric.clicks > 0 ? "Є органічні кліки за 90 днів" : "Є покази у ТОП-10 за 90 днів") : !source.length ? "Немає рядків GSC — не доказ відсутності трафіку" : !indexPass ? "Індексацію не підтверджено" : direction === "maintenance" ? "Поза активним просуванням" : !inventory.has(path) ? "Не в реєстрі SEO-посадкових" : "Є дані, немає кліків і ТОП-10; потрібне погодження";
+    const guard: Guard = protectedPage ? "protected" : !source.length || !hasHistory || !indexPass || !inventory.has(path) || direction === "maintenance" ? "review" : "candidate";
+    const reason = protectedPage ? (metric.clicks > 0 ? "Є органічні кліки за 90 днів" : "Є покази у ТОП-10 за 90 днів") : !source.length ? "Немає рядків GSC — не доказ відсутності трафіку" : !hasHistory ? "Недостатня історія GSC для рішення" : !indexPass ? "Індексацію не підтверджено" : direction === "maintenance" ? "Поза активним просуванням" : !inventory.has(path) ? "Не в реєстрі SEO-посадкових" : "Є дані, немає кліків і ТОП-10; потрібне погодження";
     return { path, direction, guard, reason, inspected, ...metric };
   });
   const guardMap = new Map(guards.map((p) => [p.path, p]));
@@ -125,5 +126,5 @@ export function buildIntentPlan(rows: GscRow[], pages: SeoPage[], endDate: strin
       const clicks = group.reduce((s,q)=>s+q.clicks,0);
       return { direction, intent, queries: group.length, clicks, impressions, ctr: impressions ? clicks/impressions : 0 };
     }));
-  return { guards, queries, workQueue, intentMetrics, availableDates: new Set(last28.map(r=>r.date)).size, seedMap: rules.filter(r=>inventory.has(r.path)).map(r=>({direction:r.direction,path:r.path,problem:!!r.problem})) };
+  return { guards, queries, workQueue, intentMetrics, availableDates: new Set(last28.map(r=>r.date)).size, seedMap: rules.filter(r=>inventory.has(r.path)).map(r=>({direction:r.direction,path:r.path,problem:!!r.problem,title:ALL_SEO_LANDINGS.find(p=>p.path===r.path)?.h1 ?? r.path})) };
 }
