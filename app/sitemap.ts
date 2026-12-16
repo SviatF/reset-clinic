@@ -69,5 +69,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const entry of entries) {
     if (!unique.has(entry.url)) unique.set(entry.url, entry);
   }
+  // Mirror the existing reciprocal HTML hreflang pairs in XML.
+  // Only emit language alternatives when both canonical URLs are in this sitemap.
+  const localePairs = [
+    { uk: "/promo/", pl: "/pl/promo/" },
+    ...Object.values(PROMO_LOCALE_PAIRS),
+  ];
+  for (const pair of localePairs) {
+    const uk = `${SITE_URL}${pair.uk}`;
+    const pl = `${SITE_URL}${pair.pl}`;
+    const ukEntry = unique.get(uk);
+    const plEntry = unique.get(pl);
+    if (!ukEntry || !plEntry) continue;
+    const alternates = { languages: { "uk-UA": uk, "pl-PL": pl, "x-default": uk } };
+    unique.set(uk, { ...ukEntry, alternates });
+    unique.set(pl, { ...plEntry, alternates });
+  }
+
   return [...unique.values()];
 }
