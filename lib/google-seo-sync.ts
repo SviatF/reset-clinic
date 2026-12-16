@@ -1,6 +1,7 @@
 import {
   appendIntegrationLog,
   getSeoPages,
+  getGscRows,
   saveGa4Rows,
   saveGscRows,
   saveIndexingStates,
@@ -9,6 +10,7 @@ import {
 } from "./admin-data";
 import { getGoogleAccessToken } from "./google-service-account";
 import { SITE_URL } from "./seo";
+import { retainSeoProtection } from "./seo-protection";
 import {
   kyivDateString,
   kyivYesterday,
@@ -38,42 +40,40 @@ async function syncSearchConsole(googleToken: string, days = 90) {
     return { rows: 0, startDate, endDate };
   }
 
-  const response = await fetch(
-    `https://searchconsole.googleapis.com/webmasters/v3/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`,
-    {
-      method: "POST",
-      headers: { Authorization: `Bearer ${googleToken}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        startDate,
-        endDate,
-        dimensions: ["date", "page", "query"],
-        rowLimit: 25000,
-        dataState: "all",
-      }),
-      cache: "no-store",
-    },
-  );
-  const data = (await response.json()) as {
-    rows?: Array<{
-      keys?: string[];
-      clicks?: number;
-      impressions?: number;
-      ctr?: number;
-      position?: number;
-    }>;
-    error?: { message?: string };
-  };
-  if (!response.ok) throw new Error(data.error?.message || `Search Console HTTP ${response.status}`);
-
-  const rows: GscRow[] = (data.rows ?? []).map((row) => ({
-    date: row.keys?.[0] ?? endDate,
-    page: row.keys?.[1] ?? "",
-    query: row.keys?.[2] ?? "",
-    clicks: row.clicks ?? 0,
-    impressions: row.impressions ?? 0,
-    ctr: row.ctr ?? 0,
-    position: row.position ?? 0,
-  }));
+  // Preserve historical positive evidence before replacing the rolling snapshot.
+  const previous = await getGscRows(1000000);
+  const rows: GscRow[] = [];
+  const rowLimit = 25000;
+  for (let startRow = 0; ; startRow += rowLimit) {
+    const response = await fetch(
+      `https://searchconsole.googleapis.com/webmasters/v3/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`,
+      {
+        method: "POST",
+        headers: { Authorization: `Bearer ${googleToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ startDate, endDate, dimensions: ["date", "page", "query"], rowLimit, startRow, dataState: "all" }),
+        cache: "no-store",
+      },
+    );
+    const data = (await response.json()) as {
+      rows?: Array<{ keys?: string[]; clicks?: number; impressions?: number; ctr?: number; position?: number }>;
+      error?: { message?: string };
+    };
+    if (!response.ok) throw new Error(data.error?.message || `Search Console HTTP ${response.status}`);
+    const batch = data.rows ?? [];
+    rows.push(...batch.map(row => ({
+      date: row.keys?.[0] ?? endDate,
+      page: row.keys?.[1] ?? "",
+      query: row.keys?.[2] ?? "",
+      clicks: row.clicks ?? 0,
+      impressions: row.impressions ?? 0,
+      ctr: row.ctr ?? 0,
+      position: row.position ?? 0,
+    })));
+    if (batch.length < rowLimit) break;
+    // Fail rather than silently replace stored data with a truncated import.
+    if (startRow >= 975000) throw new Error("GSC pagination safety limit reached");
+  }
+  await retainSeoProtection([...previous, ...rows]);
   await saveGscRows(rows);
   await appendIntegrationLog("search_console", "success", rows.length, `${startDate} → ${endDate} · dataState=all`);
   return { rows: rows.length, startDate, endDate };
