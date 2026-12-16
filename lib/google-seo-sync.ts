@@ -31,17 +31,10 @@ export type GoogleSeoSyncResult = {
   endDate: string;
 };
 
-async function syncSearchConsole(googleToken: string, days = 90) {
-  const siteUrl = process.env.GOOGLE_SEARCH_CONSOLE_SITE_URL;
-  const endDate = kyivYesterday();
-  const startDate = shiftDate(endDate, -(Math.max(2, days) - 1));
-  if (!siteUrl) {
-    await appendIntegrationLog("search_console", "skipped", 0, "GOOGLE_SEARCH_CONSOLE_SITE_URL is missing");
-    return { rows: 0, startDate, endDate };
-  }
-
-  // Preserve historical positive evidence before replacing the rolling snapshot.
-  const previous = await getGscRows(1000000);
+async function fetchSearchRows(
+  siteUrl: string, googleToken: string, startDate: string, endDate: string,
+  dimensions: ["date", "page", "query"] | ["date", "page"],
+): Promise<GscRow[]> {
   const rows: GscRow[] = [];
   const rowLimit = 25000;
   for (let startRow = 0; ; startRow += rowLimit) {
@@ -50,7 +43,7 @@ async function syncSearchConsole(googleToken: string, days = 90) {
       {
         method: "POST",
         headers: { Authorization: `Bearer ${googleToken}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ startDate, endDate, dimensions: ["date", "page", "query"], rowLimit, startRow, dataState: "all" }),
+        body: JSON.stringify({ startDate, endDate, dimensions, rowLimit, startRow, dataState: "all" }),
         cache: "no-store",
       },
     );
@@ -63,7 +56,7 @@ async function syncSearchConsole(googleToken: string, days = 90) {
     rows.push(...batch.map(row => ({
       date: row.keys?.[0] ?? endDate,
       page: row.keys?.[1] ?? "",
-      query: row.keys?.[2] ?? "",
+      query: dimensions.length === 3 ? row.keys?.[2] ?? "" : "",
       clicks: row.clicks ?? 0,
       impressions: row.impressions ?? 0,
       ctr: row.ctr ?? 0,
@@ -73,7 +66,25 @@ async function syncSearchConsole(googleToken: string, days = 90) {
     // Fail rather than silently replace stored data with a truncated import.
     if (startRow >= 975000) throw new Error("GSC pagination safety limit reached");
   }
-  await retainSeoProtection([...previous, ...rows]);
+  return rows;
+}
+
+async function syncSearchConsole(googleToken: string, days = 90) {
+  const siteUrl = process.env.GOOGLE_SEARCH_CONSOLE_SITE_URL;
+  const endDate = kyivYesterday();
+  const startDate = shiftDate(endDate, -(Math.max(2, days) - 1));
+  if (!siteUrl) {
+    await appendIntegrationLog("search_console", "skipped", 0, "GOOGLE_SEARCH_CONSOLE_SITE_URL is missing");
+    return { rows: 0, startDate, endDate };
+  }
+
+  // Preserve historical positive evidence before replacing the rolling snapshot.
+  const previous = await getGscRows(1000000);
+  const rows = await fetchSearchRows(siteUrl, googleToken, startDate, endDate, ["date", "page", "query"]);
+  // Page-level aggregation can include search traffic whose query text is hidden.
+  // Use it only as protection evidence; never add it to query totals.
+  const pageEvidence = await fetchSearchRows(siteUrl, googleToken, startDate, endDate, ["date", "page"]);
+  await retainSeoProtection([...previous, ...rows, ...pageEvidence]);
   await saveGscRows(rows);
   await appendIntegrationLog("search_console", "success", rows.length, `${startDate} → ${endDate} · dataState=all`);
   return { rows: rows.length, startDate, endDate };
