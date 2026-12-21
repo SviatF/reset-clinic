@@ -10,6 +10,24 @@ import { PROMO_LOCALE_PAIRS } from "../lib/promo-locale-pairs";
 
 export const dynamic = "force-dynamic";
 
+// Current discovery focus: cosmetic medicine and dermatology. Keep existing
+// trichology URLs accessible and indexable; omit only these specific pages from XML.
+const SITEMAP_EXCLUDED_TRICHOLOGY_PATHS = new Set([
+  "/dermatology/hair-loss-treatment/",
+  "/dermatology/trichologist-lviv/",
+  "/dermatology/trichoscopy/",
+  "/dermatology/hair-loss-diagnostics/",
+  "/dermatology/diffuse-hair-loss-treatment/",
+  "/dermatology/androgenetic-alopecia-treatment/",
+  "/dermatology/scalp-seborrhea-treatment/",
+  "/skin-problems/hair-loss/",
+  "/skin-problems/itchy-scalp/",
+  "/skin-problems/dandruff/",
+  "/skin-problems/oily-scalp/",
+  "/skin-problems/dry-scalp/",
+  "/skin-problems/hair-thinning/",
+]);
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base: MetadataRoute.Sitemap = [
     { url: `${SITE_URL}/` },
@@ -26,6 +44,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const seo: MetadataRoute.Sitemap = ALL_SEO_LANDINGS
     .filter(isSeoLandingIndexable)
+    .filter((landing) => !SITEMAP_EXCLUDED_TRICHOLOGY_PATHS.has(landing.path))
     .map((landing) => ({ url: `${SITE_URL}${landing.path}` }));
 
   const ukrainianWeightPromo: MetadataRoute.Sitemap = [
