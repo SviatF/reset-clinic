@@ -4,7 +4,8 @@ import DoctorProfilePage from "../../../components/DoctorProfilePage";
 import { DOCTORS, getDoctor } from "../../../lib/doctors";
 import { doctorEeatMetadata } from "../../../lib/doctor-eeat";
 
-export const revalidate = 21600;
+// Profiles are rebuilt on deployment. The static-assets cache has no ISR queue.
+export const revalidate = false;
 export const dynamicParams = false;
 
 type Props = { params: Promise<{ slug: string }> };
