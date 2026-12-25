@@ -330,6 +330,42 @@ function applyDecemberOpportunities(landing: SeoLanding): SeoLanding {
   }
 }
 
+function applyCtrPriorities(landing: SeoLanding): SeoLanding {
+  const titles: Record<string, string> = {
+    "/cosmetology/": "Косметолог у Львові — ціни на послуги косметолога | RESET Clinic",
+    "/cosmetology/injection/": "Ін’єкційна косметологія у Львові — ціни на процедури | RESET Clinic",
+    "/cosmetology/hardware/": "Апаратна косметологія у Львові — процедури та ціни | RESET Clinic",
+  };
+  const links: Record<string, RelatedItem[]> = {
+    "/cosmetology/": [
+      { label: "Колагеностимуляція у Львові", href: "/cosmetology/injection/collagen-stimulation/" },
+    ],
+    "/cosmetology/injection/": [
+      { label: "Колагеностимуляція: Radiesse та полімолочна кислота ZQ-II", href: "/cosmetology/injection/collagen-stimulation/" },
+      { label: "Апаратна косметологія", href: "/cosmetology/hardware/" },
+    ],
+    "/cosmetology/hardware/": [
+      { label: "Ін’єкційна косметологія", href: "/cosmetology/injection/" },
+    ],
+    "/cosmetology/injection/collagen-stimulation/": [
+      { label: "Ін’єкційна косметологія у Львові", href: "/cosmetology/injection/" },
+      { label: "Ціни на косметологію", href: "/price/" },
+    ],
+    "/dermatology/": [
+      { label: "Консультація дерматолога у Львові", href: "/dermatology/dermatologist-lviv/" },
+      { label: "Лікування акне у Львові", href: "/dermatology/acne-treatment/" },
+      { label: "Дерматоскопія у Львові", href: "/dermatology/dermoscopy/" },
+    ],
+  };
+  const title = titles[landing.path];
+  const related = links[landing.path];
+  return title || related ? {
+    ...landing,
+    title: title ?? landing.title,
+    related: related ? addQueryLinks(landing, related) : landing.related,
+  } : landing;
+}
+
 const NORMALIZED_WAVE2_LANDINGS = SEO_WAVE2_LANDINGS.map(normalizeWave2Landing);
 
 const RAW_SEO_LANDINGS = [
@@ -352,6 +388,7 @@ export const ALL_SEO_LANDINGS = dedupeByPath(RAW_SEO_LANDINGS)
   .map(applyNewPageConversionCopy)
   .map(applyDecemberQuerySeo)
   .map(applyDecemberOpportunities)
+  .map(applyCtrPriorities)
   .map(normalizeHeadingTypography)
   .map(stripRetiredInternalLinks);
 
