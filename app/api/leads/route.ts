@@ -22,6 +22,9 @@ type LeadPayload = {
   formId?: string;
   pageUrl?: string;
   pagePath?: string;
+  entryPage?: string;
+  gaClientId?: string;
+  gaSessionId?: string;
   referrer?: string;
   utmSource?: string;
   utmMedium?: string;
@@ -143,6 +146,9 @@ export async function POST(request: NextRequest) {
     form_id: text(payload.formId, 200),
     page_url: text(payload.pageUrl, 1500),
     page_path: text(payload.pagePath, 500),
+    entry_page: text(payload.entryPage, 500),
+    ga_client_id: /^\d+\.\d+$/.test(payload.gaClientId || "") ? text(payload.gaClientId, 120) : null,
+    ga_session_id: /^\d{9,13}$/.test(payload.gaSessionId || "") ? text(payload.gaSessionId, 20) : null,
     referrer: text(payload.referrer, 1500),
     utm_source: text(payload.utmSource, 250),
     utm_medium: text(payload.utmMedium, 250),

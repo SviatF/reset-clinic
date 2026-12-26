@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "test:cohort": "node scripts/check-lead-cohort.cjs",
     "start": "node ./server.js",
     "build:cf": "npm install --no-save @opennextjs/cloudflare@1.14.4 && ./node_modules/.bin/opennextjs-cloudflare build",
     "preview:cf": "npm run build:cf && npx --yes wrangler@4.135.0 dev",
